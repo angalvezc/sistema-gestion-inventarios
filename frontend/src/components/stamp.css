@@ -1,0 +1,74 @@
+.stamp {
+  --tilt: -7deg;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px 2px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  transform: rotate(var(--tilt));
+  white-space: nowrap;
+  /* tinta de sello: ligeramente translúcida sobre el papel */
+  opacity: 0.94;
+}
+.stamp .caps {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+.stamp-lg .caps {
+  font-size: 16px;
+}
+.stamp-lg {
+  border-width: 3px;
+  padding: 4px 12px 3px;
+}
+.stamp-sm {
+  --tilt: -4deg;
+  padding: 1px 7px 0;
+  border-width: 1.5px;
+}
+.stamp-sm .caps {
+  font-size: 11px;
+}
+
+.stamp-navy {
+  color: var(--navy);
+}
+.stamp-carbon {
+  color: var(--carbon);
+}
+.stamp-void {
+  color: var(--void);
+  border-width: 3px;
+}
+.stamp-warn {
+  color: var(--warn);
+}
+.stamp-ok {
+  color: var(--ok);
+}
+.stamp-mute {
+  color: var(--mute);
+  border-style: dashed;
+}
+
+/* El gesto del sistema: el sello cae y presiona una vez. */
+.stamp-press {
+  animation: stamp-press 420ms var(--ease-out) both;
+}
+@keyframes stamp-press {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--tilt) - 6deg)) scale(1.6);
+    filter: blur(2px);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(0.96);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0.94;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+}

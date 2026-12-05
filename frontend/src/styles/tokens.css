@@ -1,0 +1,68 @@
+/*
+ * Mundo visual "Talonario de cupones": cada documento del inventario (orden,
+ * movimiento, devolución, registro del Kardex) es un cupón con cabecera tabulada
+ * y talón. Nada desaparece: los estados se sellan en el talón.
+ */
+:root {
+  /* Tinta y papel */
+  --navy: #1b2a4a;
+  --navy-700: #23355c;
+  --navy-900: #111c33;
+  --paper: #ffffff;
+  --ground: #e9ecf2;
+  --stub: #f6f7fa;
+  --line: #d5dae5;
+  --line-soft: #eef0f5;
+  --ink: #1b2a4a;
+  --mute: #5a647c;
+  --faint: #8a93a8;
+
+  /* Carbón: toda cifra llenada (cantidades, totales, códigos) */
+  --carbon: #5b3e8c;
+  --carbon-soft: #efeaf7;
+
+  /* Estados (solo donde significan algo) */
+  --void: #c8102e;
+  --void-soft: #fbe9ec;
+  --warn: #a45a00;
+  --warn-soft: #fdf1e0;
+  --ok: #1f7a4d;
+  --ok-soft: #e5f3ec;
+
+  /* Riel de navegación */
+  --rail-text: #c9d3ea;
+  --rail-mute: #9fb0d3;
+  --rail-line: rgba(255, 255, 255, 0.12);
+
+  /* Tipografía */
+  --font-body: 'Barlow', 'Segoe UI', Roboto, sans-serif;
+  --font-caps: 'Barlow Condensed', 'Barlow', 'Segoe UI', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+  --text-3xl: 3.25rem;
+
+  /* Espacio (escala de 4) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+
+  --radius: 12px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgba(17, 28, 51, 0.06), 0 6px 18px -8px rgba(17, 28, 51, 0.18);
+  --shadow-lift: 0 2px 4px rgba(17, 28, 51, 0.08), 0 14px 32px -12px rgba(17, 28, 51, 0.28);
+
+  --rail-width: 256px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --touch: 44px;
+}

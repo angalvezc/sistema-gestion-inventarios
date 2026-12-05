@@ -1,0 +1,109 @@
+.coupon {
+  --stub-w: 132px;
+  --notch: 9px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.coupon.has-stub {
+  grid-template-columns: minmax(0, 1fr) var(--stub-w);
+}
+
+.coupon-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.coupon-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+/* Pestaña de cupón: esquina superior izquierda, como la cabecera de un tiquete */
+.coupon-tab {
+  display: inline-block;
+  padding: 7px var(--s4) 6px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: var(--radius) 0 var(--radius-sm) 0;
+}
+.coupon.tone-void .coupon-tab {
+  background: var(--void);
+}
+.coupon.tone-carbon .coupon-tab {
+  background: var(--carbon);
+}
+
+.coupon-head-action {
+  padding: var(--s3) var(--s4) 0 0;
+}
+
+.coupon-body {
+  padding: var(--s4) var(--s5) var(--s5);
+  flex: 1;
+  min-width: 0;
+}
+
+/* Talón: perforación punteada con dos muescas troqueladas */
+.coupon-stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: var(--s2);
+  padding: var(--s4) var(--s3);
+  background: var(--stub);
+  border-left: 2px dashed #c3cad9;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  text-align: center;
+}
+.coupon-stub::before,
+.coupon-stub::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--notch) * -1 - 1px);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--coupon-notch-bg, var(--ground));
+}
+.coupon-stub::before {
+  top: calc(var(--notch) * -1);
+}
+.coupon-stub::after {
+  bottom: calc(var(--notch) * -1);
+}
+
+/* En pantallas angostas el talón pasa abajo y la perforación queda horizontal */
+@media (max-width: 560px) {
+  .coupon.has-stub {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coupon-stub {
+    border-left: 0;
+    border-top: 2px dashed #c3cad9;
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: var(--s3) var(--s4);
+    place-items: center start;
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+  .coupon-stub::before,
+  .coupon-stub::after {
+    top: calc(var(--notch) * -1 - 1px);
+    bottom: auto;
+  }
+  .coupon-stub::before {
+    left: calc(var(--notch) * -1);
+  }
+  .coupon-stub::after {
+    left: auto;
+    right: calc(var(--notch) * -1);
+  }
+}

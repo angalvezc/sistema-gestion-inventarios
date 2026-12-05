@@ -1,0 +1,201 @@
+/* Piezas compartidas por todas las pantallas (también las de los módulos de Andrés). */
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  margin-bottom: var(--s2);
+}
+.page-header p {
+  margin-top: var(--s1);
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 32px;
+  color: var(--carbon);
+  text-decoration: none;
+}
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-left: auto;
+  padding: var(--s1) var(--s2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 var(--text-sm) / 1 var(--font-body);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Tabla "libro" ---------- */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.ledger th {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  text-align: left;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ledger td {
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+.ledger tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ledger tbody tr:hover td {
+  background: var(--stub);
+}
+.ledger .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ledger th:first-child,
+.ledger td:first-child {
+  padding-left: 0;
+}
+.ledger th:last-child,
+.ledger td:last-child {
+  padding-right: 0;
+}
+.is-void {
+  color: var(--void);
+  font-weight: 700;
+}
+
+.cell-title {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cell-code {
+  display: block;
+  margin-top: 2px;
+  color: var(--carbon);
+  font: 600 11px / 1.2 var(--font-caps);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Estados ---------- */
+.skeleton {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+}
+.skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--line-soft) 0%, #f7f8fb 50%, var(--line-soft) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.error-note {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius-sm);
+  background: var(--void-soft);
+  color: var(--void);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.empty-note {
+  padding: var(--s6) var(--s4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+/* ---------- Pantallas de aviso (403, 404, en construcción) ---------- */
+.notice {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+.notice .coupon {
+  width: min(640px, 100%);
+}
+.notice-body {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s2) 0 var(--s2);
+}
+.notice-code {
+  font: 700 var(--text-3xl) / 1 var(--font-caps);
+  letter-spacing: 0.04em;
+}
+.notice-body .btn {
+  justify-self: start;
+  margin-top: var(--s3);
+}
+
+@media (max-width: 560px) {
+  .page-actions {
+    width: 100%;
+  }
+  .page-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .ledger thead {
+    display: none;
+  }
+  .ledger,
+  .ledger tbody,
+  .ledger tr,
+  .ledger td {
+    display: block;
+    width: 100%;
+  }
+  .ledger tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--s1) var(--s3);
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .ledger td {
+    padding: 0;
+    border: 0;
+  }
+  .ledger td.num {
+    text-align: left;
+  }
+}
