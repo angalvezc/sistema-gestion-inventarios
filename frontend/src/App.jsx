@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext.jsx';
+import { ToastProvider } from './components/Toast.jsx';
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
 import { MODULES } from './auth/permissions.js';
 import AppLayout from './layout/AppLayout.jsx';
@@ -7,17 +8,26 @@ import LoginPage from './pages/LoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ModulePlaceholder from './pages/ModulePlaceholder.jsx';
+import StockPage from './modules/stock/StockPage.jsx';
+import MovementsPage from './modules/stock/MovementsPage.jsx';
+import TransfersPage from './modules/stock/TransfersPage.jsx';
+import UsersPage from './modules/users/UsersPage.jsx';
 
 // Pantalla de cada módulo. Los que aún no existen muestran un aviso temporal;
 // cada integrante reemplaza aquí el suyo cuando lo construye.
 const SCREENS = {
   inicio: HomePage,
+  stock: StockPage,
+  movimientos: MovementsPage,
+  transferencias: TransfersPage,
+  usuarios: UsersPage,
 };
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ToastProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route
@@ -40,6 +50,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );
