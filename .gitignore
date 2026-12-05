@@ -7,3 +7,9 @@ node_modules/
 # Resultados temporales y logs
 *.log
 npm-debug.log*
+
+# Build del frontend (se genera con npm run build)
+frontend/dist/
+
+# Bocetos temporales de la skill de diseño (no se versionan)
+.impeccable/mocks/
