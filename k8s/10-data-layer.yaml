@@ -1,0 +1,644 @@
+# Capa de datos (Entrega 2, §4.2): las 6 bases de datos (Database-per-Service, RNF02)
+# y RabbitMQ (RNF08), como StatefulSet con volumen persistente.
+#
+#   kubectl apply -f k8s/10-data-layer.yaml
+#   kubectl -n logitech get pods,pvc,svc
+#
+# Requiere k8s/00-namespace-config.yaml y los Secrets de k8s/create-secrets.sh.
+#
+# - Los Services se llaman igual que en docker-compose.yml (db-auth, rabbitmq...):
+#   los microservicios se conectan con el mismo DB_HOST, sin cambiar código.
+# - Cada base de datos toma usuario y clave del Secret de SU microservicio.
+# - Una réplica por base de datos: replicar PostgreSQL (primaria/réplica) está fuera
+#   del alcance. Las réplicas y el HPA van en los microservicios.
+# - Los volúmenes los crea solo el almacenamiento por defecto de minikube.
+
+# =====================================================================
+# db-auth: base de datos de ms-auth-users
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-auth
+  namespace: logitech
+  labels:
+    app: db-auth
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-auth
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-auth
+  namespace: logitech
+  labels:
+    app: db-auth
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-auth
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-auth
+  template:
+    metadata:
+      labels:
+        app: db-auth
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_auth
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: auth-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: auth-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-auth
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# db-products: base de datos de ms-products
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-products
+  namespace: logitech
+  labels:
+    app: db-products
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-products
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-products
+  namespace: logitech
+  labels:
+    app: db-products
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-products
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-products
+  template:
+    metadata:
+      labels:
+        app: db-products
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_products
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: products-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: products-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-products
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# db-stock: base de datos de ms-inventory-stock
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-stock
+  namespace: logitech
+  labels:
+    app: db-stock
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-stock
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-stock
+  namespace: logitech
+  labels:
+    app: db-stock
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-stock
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-stock
+  template:
+    metadata:
+      labels:
+        app: db-stock
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_stock
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: stock-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: stock-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-stock
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# db-suppliers: base de datos de ms-suppliers
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-suppliers
+  namespace: logitech
+  labels:
+    app: db-suppliers
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-suppliers
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-suppliers
+  namespace: logitech
+  labels:
+    app: db-suppliers
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-suppliers
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-suppliers
+  template:
+    metadata:
+      labels:
+        app: db-suppliers
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_suppliers
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: suppliers-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: suppliers-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-suppliers
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# db-purchases: base de datos de ms-purchases
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-purchases
+  namespace: logitech
+  labels:
+    app: db-purchases
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-purchases
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-purchases
+  namespace: logitech
+  labels:
+    app: db-purchases
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-purchases
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-purchases
+  template:
+    metadata:
+      labels:
+        app: db-purchases
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_purchases
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: purchases-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: purchases-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-purchases
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# db-audit: base de datos de ms-returns-audit
+# =====================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-audit
+  namespace: logitech
+  labels:
+    app: db-audit
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: db-audit
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db-audit
+  namespace: logitech
+  labels:
+    app: db-audit
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: db-audit
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db-audit
+  template:
+    metadata:
+      labels:
+        app: db-audit
+        app.kubernetes.io/component: database
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_audit
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: audit-secrets, key: DB_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: audit-secrets, key: DB_PASSWORD }
+            # Subcarpeta dentro del volumen (recomendación de la imagen oficial:
+            # la raíz del volumen puede traer "lost+found" y initdb fallaría).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: db-audit
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# =====================================================================
+# RabbitMQ (RNF08): broker de eventos asíncronos
+# =====================================================================
+# La consola web (15672) NO se publica fuera del clúster. Para abrirla:
+#   kubectl -n logitech port-forward svc/rabbitmq 15672:15672   ->  http://localhost:15672
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: logitech
+  labels:
+    app: rabbitmq
+    app.kubernetes.io/component: broker
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+    - name: management
+      port: 15672
+      targetPort: 15672
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+  namespace: logitech
+  labels:
+    app: rabbitmq
+    app.kubernetes.io/component: broker
+    app.kubernetes.io/part-of: logitech
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+        app.kubernetes.io/component: broker
+        app.kubernetes.io/part-of: logitech
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3-management
+          ports:
+            - name: amqp
+              containerPort: 5672
+            - name: management
+              containerPort: 15672
+          # RABBITMQ_DEFAULT_USER y RABBITMQ_DEFAULT_PASS
+          envFrom:
+            - secretRef:
+                name: rabbitmq-secrets
+          resources:
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
+          readinessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["rabbitmq-diagnostics", "-q", "ping"]
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 15
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: rabbitmq
+          app.kubernetes.io/part-of: logitech
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
