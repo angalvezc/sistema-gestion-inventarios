@@ -9,18 +9,8 @@ import Icon from '../components/Icon.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import { EmptyNote, ErrorNote, Skeleton } from '../components/states.jsx';
 import { formatCOP, formatNumber, formatDate } from '../lib/format.js';
+import { loadAllStock } from '../lib/inventory.js';
 import './home.css';
-
-// Todos los saldos, recorriendo las páginas (máximo 100 por página según el contrato).
-async function loadAllStock() {
-  const rows = [];
-  for (let page = 0; page < 50; page += 1) {
-    const res = await api.get('/stock', { page, size: 100 });
-    rows.push(...(res?.content || []));
-    if (!res?.content?.length || rows.length >= (res.totalElements ?? 0)) break;
-  }
-  return rows;
-}
 
 // Nombre legible de cada id; si un servicio no responde, se muestra el id corto.
 async function namesFor(ids, path) {

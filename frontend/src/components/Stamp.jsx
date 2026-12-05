@@ -12,6 +12,13 @@ const STAMPS = {
   LOW: { label: 'Stock bajo', tone: 'warn' },
   OUT_OF_STOCK: { label: 'Agotado', tone: 'void' },
   OK: { label: 'En orden', tone: 'ok' },
+  // Movimientos de stock
+  ENTRY: { label: 'Entrada', tone: 'ok' },
+  EXIT: { label: 'Salida', tone: 'navy' },
+  TRANSFER: { label: 'Transferida', tone: 'carbon' },
+  // Usuarios
+  ACTIVE: { label: 'Activo', tone: 'ok' },
+  INACTIVE: { label: 'Inactivo', tone: 'mute' },
 };
 
 export default function Stamp({ status, label, tone, size = 'md', animate = true }) {

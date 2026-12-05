@@ -19,6 +19,11 @@ const PATHS = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   refresh: 'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',
+  check: 'M4.5 12.5 9.5 17.5 19.5 7',
+  plus: 'M12 5v14M5 12h14',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  swap: 'M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7',
+  userOff: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 11-4.7M16 16l5 5M21 16l-5 5',
 };
 
 export default function Icon({ name, size = 20, className, title }) {

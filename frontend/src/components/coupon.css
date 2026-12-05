@@ -82,6 +82,14 @@
 
 /* En pantallas angostas el talón pasa abajo y la perforación queda horizontal */
 @media (max-width: 560px) {
+  /* La acción de la cabecera baja debajo de la pestaña si no cabe */
+  .coupon-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .coupon-head-action {
+    padding: var(--s2) var(--s4) 0;
+  }
   .coupon.has-stub {
     grid-template-columns: minmax(0, 1fr);
   }
