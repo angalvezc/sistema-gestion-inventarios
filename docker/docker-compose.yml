@@ -224,7 +224,7 @@ services:
     restart: unless-stopped
     networks: [backend]
     ports:
-      - "8080:8080"   # el ÚNICO puerto de la aplicación publicado al host
+      - "8080:8080"   # único punto de entrada a la API (el frontend también pasa por aquí)
     environment:
       APP_KEY: ${GATEWAY_APP_KEY}
       JWT_SECRET: ${JWT_SECRET}
@@ -239,6 +239,24 @@ services:
     depends_on:
       ms-auth-users:
         condition: service_healthy
+
+  # ---------------- Frontend React (SPA) ----------------
+  # Sirve la aplicación y reenvía /api al API Gateway: el navegador nunca habla
+  # con un microservicio (en Kubernetes este reparto lo hace el Ingress).
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    image: logitech/frontend:1.0.0
+    restart: unless-stopped
+    networks: [backend]
+    ports:
+      - "3000:3000"   # la interfaz web: http://localhost:3000
+    environment:
+      GATEWAY_URL: http://api-gateway:8080
+    depends_on:
+      api-gateway:
+        condition: service_started
 
 volumes:
   db-auth-data:

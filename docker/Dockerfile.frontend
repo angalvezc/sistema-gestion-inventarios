@@ -1,0 +1,32 @@
+# Frontend React (Entrega 2, §4.1: "build de React corriendo sobre Node.js").
+# El contexto de construcción es la RAÍZ del repositorio:
+#   docker build -f docker/Dockerfile.frontend -t logitech/frontend:1.0.0 .
+
+# ---------- Etapa 1: compilar la aplicación con Vite ----------
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# ---------- Etapa 2: imagen final, solo el resultado compilado y server.js ----------
+# server.js usa únicamente módulos de Node: no hace falta node_modules.
+FROM node:20-alpine
+ENV NODE_ENV=production \
+    PORT=3000 \
+    GATEWAY_URL=http://api-gateway:8080
+WORKDIR /app
+
+COPY frontend/package.json frontend/server.js ./
+COPY --from=build /app/dist ./dist
+
+# Seguridad: usuario sin privilegios de la imagen oficial.
+USER node
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
+  CMD wget -qO- "http://localhost:${PORT}/health/live" || exit 1
+
+CMD ["node", "server.js"]
