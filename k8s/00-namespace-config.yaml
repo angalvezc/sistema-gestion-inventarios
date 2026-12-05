@@ -1,0 +1,49 @@
+# Base del despliegue en Kubernetes (Entrega 2, §4.2).
+#   kubectl apply -f k8s/00-namespace-config.yaml
+#   bash k8s/create-secrets.sh        # los Secrets NO se versionan: salen de docker/.env
+#
+# Aquí solo va configuración que NO es secreta. Las contraseñas, el JWT_SECRET y la
+# APP_KEY del gateway viven en Secrets (uno por componente, mínimo privilegio).
+
+# ---------------- Namespace: aísla todo el sistema ----------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+---
+# ---------------- ConfigMap: configuración compartida ----------------
+# Los Deployments la cargan con "envFrom". Los nombres de las variables son los
+# mismos que ya usan los contenedores en docker-compose.yml.
+# Lo que cambia por servicio (DB_HOST, DB_NAME, PORT) va en el manifiesto de cada uno.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logitech-config
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+data:
+  # Service Discovery: nombres DNS de los Services de Kubernetes (Entrega 2, §1.1).
+  # Dentro del namespace "logitech" basta el nombre corto del Service.
+  AUTH_URL: "http://ms-auth-users:8081"
+  PRODUCTS_URL: "http://ms-products:8082"
+  STOCK_URL: "http://ms-inventory-stock:8083"
+  SUPPLIERS_URL: "http://ms-suppliers:8084"
+  PURCHASES_URL: "http://ms-purchases:8085"
+  AUDIT_URL: "http://ms-returns-audit:8086"
+  GATEWAY_URL: "http://api-gateway:8080"
+
+  # Bases de datos: todas escuchan en el puerto estándar de PostgreSQL.
+  DB_PORT: "5432"
+
+  # Negocio
+  WAREHOUSE_IDS: "1,2"              # BOD-A (Manizales) y BOD-B (Medellín)
+  APP_TIMEZONE: "America/Bogota"
+
+  # API Gateway (Laravel)
+  UPSTREAM_TIMEOUT: "10"            # segundos máximos de espera por un microservicio
+  RATE_LIMIT_MAX: "600"             # peticiones por IP cada minuto
+
+  NODE_ENV: "production"
