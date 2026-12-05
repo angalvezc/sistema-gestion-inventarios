@@ -1,0 +1,137 @@
+.movements-page {
+  display: grid;
+  gap: var(--s6);
+}
+
+.movements-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.movement-form {
+  display: grid;
+  gap: var(--s5);
+}
+.type-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.type-field legend {
+  margin-bottom: var(--s2);
+  padding: 0;
+  color: var(--mute);
+}
+.segmented-lg {
+  display: flex;
+}
+.segmented-lg label {
+  flex: 1;
+  justify-content: center;
+  min-height: 46px;
+  font-size: var(--text-md);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+/* Vista previa del saldo antes de confirmar */
+.balance-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+  min-height: 76px;
+  padding: var(--s4) var(--s5);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--stub);
+}
+.balance-preview > div {
+  display: grid;
+  gap: 2px;
+}
+.balance-preview strong {
+  font: 700 var(--text-2xl) / 1 var(--font-caps);
+  letter-spacing: 0.02em;
+}
+.balance-preview > svg {
+  color: var(--faint);
+}
+.balance-preview .field-error {
+  flex-basis: 100%;
+}
+
+.form-error {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius-sm);
+  background: var(--void-soft);
+}
+.submit-lg {
+  min-height: 52px;
+  font-size: var(--text-md);
+}
+
+/* Comprobantes */
+.receipt-stack {
+  display: grid;
+  gap: var(--s3);
+}
+.receipt {
+  --coupon-notch-bg: var(--paper);
+  box-shadow: none;
+  border: 1px solid var(--line);
+  animation: receipt-in 380ms var(--ease-out);
+}
+.receipt .coupon-stub {
+  border-left-color: var(--line);
+}
+.receipt .coupon-stub::before,
+.receipt .coupon-stub::after {
+  display: none;
+}
+.receipt .coupon-body {
+  padding: var(--s3) var(--s4) var(--s4);
+}
+@keyframes receipt-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.receipt-facts {
+  display: flex;
+  gap: var(--s6);
+  margin: var(--s3) 0 var(--s2);
+}
+.receipt-facts div {
+  display: grid;
+  gap: 2px;
+}
+.receipt-facts dt {
+  color: var(--mute);
+  font-size: 11px;
+}
+.receipt-facts dd {
+  margin: 0;
+  font: 700 var(--text-xl) / 1 var(--font-caps);
+}
+.receipt-meta {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 1180px) {
+  .movements-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

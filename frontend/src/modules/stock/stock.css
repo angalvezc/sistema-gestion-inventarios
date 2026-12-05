@@ -1,0 +1,134 @@
+.stock-page {
+  display: grid;
+  gap: var(--s6);
+}
+
+.stock-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(180px, 0.8fr) auto;
+  gap: var(--s4);
+  align-items: end;
+  margin-bottom: var(--s5);
+}
+.stock-status {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.stock-status legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  color: var(--mute);
+}
+.field label.caps {
+  color: var(--mute);
+}
+.seg-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  color: var(--mute);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.seg-alert {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.seg-out {
+  background: var(--void-soft);
+  color: var(--void);
+}
+
+/* Celda de bodega: saldo grande, mínimo y sello */
+.stock-cell {
+  white-space: nowrap;
+}
+.stock-wh {
+  display: none;
+}
+.stock-qty {
+  display: block;
+  font-size: var(--text-lg);
+  line-height: 1.1;
+}
+.stock-min {
+  display: block;
+  color: var(--mute);
+  font-size: var(--text-xs);
+}
+.stock-cell .stamp {
+  margin-top: var(--s1);
+}
+.stock-actions {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 2px dashed var(--line);
+  font-size: var(--text-sm);
+}
+.pager div {
+  display: flex;
+  gap: var(--s2);
+}
+
+.threshold-form {
+  display: grid;
+  gap: var(--s4);
+}
+.threshold-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+}
+
+@media (max-width: 1024px) {
+  .stock-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stock-status {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .stock-filters {
+    grid-template-columns: 1fr;
+  }
+  .stock-status .segmented {
+    display: flex;
+  }
+  .stock-status .segmented label {
+    flex: 1;
+    justify-content: center;
+    padding: 0 var(--s2);
+  }
+  .stock-table tr {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stock-table td:first-child,
+  .stock-table td.stock-actions {
+    grid-column: 1 / -1;
+  }
+  .stock-wh {
+    display: block;
+    color: var(--mute);
+  }
+  .stock-actions {
+    text-align: left;
+  }
+  .threshold-grid {
+    grid-template-columns: 1fr;
+  }
+}
