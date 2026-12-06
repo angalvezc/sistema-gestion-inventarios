@@ -32,7 +32,15 @@ function startMessaging(config, pool, stockService) {
   });
   // orderBy 'seq': los eventos salen en el orden real de los movimientos (migración 003),
   // para que el Kardex los registre en ese mismo orden.
-  const outbox = new OutboxPublisher({ pool, rabbit, producer: 'ms-inventory-stock', orderBy: 'seq', ...config.outbox });
+  const outbox = new OutboxPublisher({
+    pool,
+    rabbit,
+    producer: 'ms-inventory-stock',
+    orderBy: 'seq',
+    // Una sola réplica publica a la vez: el Kardex recibe los movimientos en orden.
+    singlePublisherLockId: 830_003,
+    ...config.outbox,
+  });
 
   rabbit.start();
   outbox.start();

@@ -73,9 +73,19 @@ class UserService {
       console.warn('[ms-auth-users] No hay usuarios y faltan ADMIN_EMAIL/ADMIN_PASSWORD: no se creó el administrador inicial');
       return null;
     }
-    const admin = await this.create({ email, password, fullName, role: ROLES.ADMIN });
-    console.log(`[ms-auth-users] Administrador inicial creado: ${admin.email}`);
-    return admin;
+    try {
+      const admin = await this.create({ email, password, fullName, role: ROLES.ADMIN });
+      console.log(`[ms-auth-users] Administrador inicial creado: ${admin.email}`);
+      return admin;
+    } catch (err) {
+      // Con varias réplicas arrancando a la vez (Kubernetes, RNF04), otra pudo crearlo
+      // un instante antes: el correo ya existe y no hay nada más que hacer.
+      if (err instanceof ConflictError) {
+        console.log('[ms-auth-users] El administrador inicial ya lo creó otra réplica');
+        return null;
+      }
+      throw err;
+    }
   }
 
   async #getExisting(id) {

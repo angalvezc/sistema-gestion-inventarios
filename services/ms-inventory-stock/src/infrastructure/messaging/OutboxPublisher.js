@@ -10,10 +10,17 @@
 //   seq        -> orden real de los cambios (ms-inventory-stock, migración 003)
 const ORDER_COLUMNS = ['created_at', 'seq'];
 
+// Con varias réplicas (Kubernetes, RNF04) cada una tendría su propio publicador.
+// SKIP LOCKED evita duplicados, pero dos réplicas publicando lotes a la vez pueden
+// entregar los eventos desordenados al Kardex. Con singlePublisherLockId, un candado
+// de PostgreSQL deja publicar a UNA réplica por vez; si esa cae, el candado se libera
+// solo (es de transacción) y otra toma el relevo en el siguiente ciclo.
+
 class OutboxPublisher {
-  constructor({ pool, rabbit, producer, batchSize = 50, intervalMs = 1000, orderBy = 'created_at' }) {
+  constructor({ pool, rabbit, producer, batchSize = 50, intervalMs = 1000, orderBy = 'created_at', singlePublisherLockId = null }) {
     if (!ORDER_COLUMNS.includes(orderBy)) throw new Error(`orderBy debe ser uno de ${ORDER_COLUMNS.join(', ')}`);
     this.orderBy = orderBy;
+    this.singlePublisherLockId = singlePublisherLockId;
     this.pool = pool;
     this.rabbit = rabbit;
     this.producer = producer;
@@ -36,6 +43,14 @@ class OutboxPublisher {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      if (this.singlePublisherLockId !== null) {
+        const { rows: [lock] } = await client.query('SELECT pg_try_advisory_xact_lock($1) AS acquired', [this.singlePublisherLockId]);
+        if (!lock.acquired) {
+          // Otra réplica está publicando: esta espera al siguiente ciclo.
+          await client.query('COMMIT');
+          return 0;
+        }
+      }
       // SKIP LOCKED: si hay 2 réplicas del servicio, cada una toma eventos distintos.
       const { rows } = await client.query(
         `SELECT id, event_type, payload, created_at
