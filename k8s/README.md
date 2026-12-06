@@ -7,7 +7,10 @@ Manifiestos del sistema según la Entrega 2, §4.2. Todo corre en el namespace `
 | `00-namespace-config.yaml` | Namespace `logitech` y ConfigMap `logitech-config` | ✅ |
 | `create-secrets.sh` | Crea los Secrets (uno por componente) desde `docker/.env` | ✅ |
 | `10-data-layer.yaml` | StatefulSets de las 6 BD y RabbitMQ con volúmenes | ✅ |
-| `20-*.yaml` | Deployments, Services y HPA de los microservicios | Pendiente |
+| `build-images.sh` | Construye las imágenes dentro de minikube | ✅ |
+| `20-ms-auth-users.yaml`, `20-ms-inventory-stock.yaml` | Deployment, Service y HPA | ✅ |
+| `20-ms-products.yaml`, `20-ms-suppliers.yaml`, `20-ms-purchases.yaml`, `20-ms-returns-audit.yaml` | Deployment, Service y HPA (Andrés, misma plantilla) | Pendiente |
+| `carga-hpa.js` | Carga corta para ver el autoescalado | ✅ |
 | `30-gateway-frontend.yaml` | API Gateway, frontend e Ingress | Pendiente |
 | `40-network-policies.yaml` | Aislamiento de las bases de datos | Pendiente |
 
@@ -65,7 +68,8 @@ contraseña en `docker/.env`, se vuelve a ejecutar el script y los Secrets se ac
 
 ```bash
 kubectl apply -f k8s/10-data-layer.yaml
-kubectl -n logitech get pods,pvc -w      # Ctrl+C cuando los 7 pods estén Running 1/1
+kubectl -n logitech get pods -w          # Ctrl+C cuando los 7 pods estén Running 1/1
+kubectl -n logitech get pvc              # los 7 volúmenes en Bound
 ```
 
 Cada base de datos es un StatefulSet con su propio volumen de 1 Gi (PVC `data-<bd>-0`).
@@ -90,4 +94,49 @@ Consola de RabbitMQ (no se publica fuera del clúster):
 
 ```bash
 kubectl -n logitech port-forward svc/rabbitmq 15672:15672   # http://localhost:15672
+```
+
+## 5. Imágenes y microservicios
+
+minikube tiene su propio Docker. `build-images.sh` construye ahí las imágenes con el mismo
+`docker compose build` de siempre (no se suben a ningún registro):
+
+```bash
+bash k8s/build-images.sh                       # todas (la primera vez tarda varios minutos)
+kubectl apply -f k8s/20-ms-auth-users.yaml -f k8s/20-ms-inventory-stock.yaml
+kubectl -n logitech get pods                   # 2 réplicas de cada uno, Running 1/1
+kubectl -n logitech get hpa                    # TARGETS en "cpu: x%/60%" (tarda ~1 min en medir)
+```
+
+Plantilla de cada microservicio (`20-ms-inventory-stock.yaml`): Service ClusterIP, Deployment con
+mínimo 2 réplicas (RNF04), actualización sin caídas, `readinessProbe` en `/health/ready`,
+`livenessProbe` en `/health/live`, usuario sin privilegios, y HPA por CPU (RNF10).
+
+| Servicio | Réplicas | Escala desde | Motivo |
+| --- | --- | --- | --- |
+| ms-inventory-stock | 2 a 6 | 60 % de CPU | operación de mayor demanda (Entrega 2) |
+| ms-auth-users | 2 a 5 | 70 % de CPU | el login es intensivo en CPU (bcrypt, prueba M02) |
+
+### Ver el autoescalado
+
+Terminal 1:
+
+```bash
+kubectl -n logitech get hpa ms-inventory-stock -w
+```
+
+Terminal 2 (carga de ~4 min desde dentro del clúster):
+
+```bash
+kubectl -n logitech run carga-hpa --rm -i --restart=Never --image=grafana/k6:0.54.0 -- run - < k8s/carga-hpa.js
+```
+
+Las réplicas suben mientras dura la carga y, 5 minutos después de terminar, bajan de a una
+hasta volver a 2.
+
+Después de cambiar código de un servicio:
+
+```bash
+bash k8s/build-images.sh ms-inventory-stock
+kubectl -n logitech rollout restart deployment/ms-inventory-stock
 ```

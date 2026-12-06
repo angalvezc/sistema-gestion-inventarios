@@ -1,0 +1,135 @@
+# ms-inventory-stock: Deployment + Service + HPA (Entrega 2, §4.2).
+# Es la PLANTILLA de los demás microservicios: para otro servicio solo cambian el
+# nombre, el puerto, la imagen, el Secret, DB_HOST/DB_NAME y los valores del HPA.
+#
+#   bash k8s/build-images.sh ms-inventory-stock
+#   kubectl apply -f k8s/20-ms-inventory-stock.yaml
+#   kubectl -n logitech get pods,hpa
+#
+# Escalado más agresivo que el resto (Entrega 2: la consulta de disponibilidad por
+# bodega es la operación de mayor demanda): 2 a 6 réplicas, desde 60 % de CPU.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-inventory-stock
+  namespace: logitech
+  labels:
+    app: ms-inventory-stock
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  # ClusterIP: solo alcanzable dentro del clúster; desde fuera se entra por el gateway.
+  selector:
+    app: ms-inventory-stock
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-inventory-stock
+  namespace: logitech
+  labels:
+    app: ms-inventory-stock
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  # Lo administra el HPA (mínimo 2, RNF04). Este valor solo aplica al crearlo.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-inventory-stock
+  # Actualización sin caídas: primero arranca la réplica nueva, luego se apaga la vieja.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: ms-inventory-stock
+        app.kubernetes.io/component: microservice
+        app.kubernetes.io/part-of: logitech
+    spec:
+      securityContext:
+        runAsNonRoot: true          # la imagen corre como el usuario "node"...
+        runAsUser: 1000             # ...que es el UID 1000 (Kubernetes necesita el número para verificarlo)
+      containers:
+        - name: ms-inventory-stock
+          image: logitech/ms-inventory-stock:1.0.0
+          imagePullPolicy: IfNotPresent   # construida dentro de minikube (build-images.sh)
+          ports:
+            - name: http
+              containerPort: 8083
+          envFrom:
+            - configMapRef:
+                name: logitech-config     # DB_PORT, NODE_ENV, URLs...
+            - secretRef:
+                name: stock-secrets       # DB_USER, DB_PASSWORD, RABBITMQ_URL
+          env:
+            - name: PORT
+              value: "8083"
+            - name: DB_HOST
+              value: db-stock
+            - name: DB_NAME
+              value: db_stock
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }   # base del cálculo del HPA
+            limits: { cpu: 500m, memory: 256Mi }
+          # Solo recibe tráfico cuando su base de datos responde.
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          # Si el proceso se cuelga, Kubernetes lo reinicia.
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+# Autoescalado horizontal (RNF10): requiere "minikube addons enable metrics-server".
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ms-inventory-stock
+  namespace: logitech
+  labels:
+    app: ms-inventory-stock
+    app.kubernetes.io/part-of: logitech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ms-inventory-stock
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60     # % del "requests.cpu" (100m)
+  behavior:
+    # Sube rápido: hasta duplicar réplicas cada 15 s mientras haya carga.
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    # Baja despacio: espera 5 min sin carga y quita una réplica por minuto.
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

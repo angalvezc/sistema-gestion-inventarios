@@ -1,0 +1,126 @@
+# ms-auth-users: Deployment + Service + HPA (Entrega 2, §4.2). Misma plantilla que
+# 20-ms-inventory-stock.yaml.
+#
+#   bash k8s/build-images.sh ms-auth-users
+#   kubectl apply -f k8s/20-ms-auth-users.yaml
+#
+# El login gasta mucha CPU (cifrado bcrypt de la contraseña): fue el cuello de botella
+# de la prueba M02 de la Entrega 3. Varias réplicas reparten esa carga.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-auth-users
+  namespace: logitech
+  labels:
+    app: ms-auth-users
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: ms-auth-users
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-auth-users
+  namespace: logitech
+  labels:
+    app: ms-auth-users
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-auth-users
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: ms-auth-users
+        app.kubernetes.io/component: microservice
+        app.kubernetes.io/part-of: logitech
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000             # usuario "node" de la imagen oficial
+      containers:
+        - name: ms-auth-users
+          image: logitech/ms-auth-users:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: logitech-config
+            - secretRef:
+                name: auth-secrets        # DB_USER, DB_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+          env:
+            - name: PORT
+              value: "8081"
+            - name: DB_HOST
+              value: db-auth
+            - name: DB_NAME
+              value: db_auth
+          resources:
+            # bcrypt es intensivo en CPU: más margen de límite que los demás servicios.
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ms-auth-users
+  namespace: logitech
+  labels:
+    app: ms-auth-users
+    app.kubernetes.io/part-of: logitech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ms-auth-users
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
