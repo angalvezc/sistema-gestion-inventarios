@@ -11,7 +11,7 @@ Manifiestos del sistema según la Entrega 2, §4.2. Todo corre en el namespace `
 | `20-ms-auth-users.yaml`, `20-ms-inventory-stock.yaml` | Deployment, Service y HPA | ✅ |
 | `20-ms-products.yaml`, `20-ms-suppliers.yaml`, `20-ms-purchases.yaml`, `20-ms-returns-audit.yaml` | Deployment, Service y HPA (Andrés, misma plantilla) | Pendiente |
 | `carga-hpa.js` | Carga corta para ver el autoescalado | ✅ |
-| `30-gateway-frontend.yaml` | API Gateway, frontend e Ingress | Pendiente |
+| `30-gateway-frontend.yaml` | API Gateway (con HPA), frontend e Ingress | ✅ |
 | `40-network-policies.yaml` | Aislamiento de las bases de datos | Pendiente |
 
 ## 1. Instalar minikube y kubectl (Ubuntu, una sola vez)
@@ -141,3 +141,32 @@ Después de cambiar código de un servicio:
 bash k8s/build-images.sh ms-inventory-stock
 kubectl -n logitech rollout restart deployment/ms-inventory-stock
 ```
+
+## 6. API Gateway, frontend e Ingress
+
+```bash
+kubectl apply -f k8s/30-gateway-frontend.yaml
+kubectl -n logitech get pods,ingress      # el Ingress tarda ~1 min en mostrar ADDRESS
+minikube ip                                # abrir http://<esa IP>/ en el navegador
+```
+
+El Ingress (nginx de minikube) es la única entrada externa (RNF05):
+
+| Ruta | Va a | Para qué |
+| --- | --- | --- |
+| `/api/...` | `api-gateway:8080` | valida el JWT, aplica permisos por rol y enruta al microservicio |
+| `/` | `frontend:3000` | la aplicación React |
+
+- **api-gateway:** 2 a 4 réplicas (HPA desde 70 % de CPU). `TRUSTED_PROXIES="*"` para leer la IP
+  real del cliente que reenvía el Ingress (el límite de peticiones es por IP).
+- **frontend:** 2 réplicas fijas; solo sirve archivos estáticos.
+
+Prueba rápida de la API por el Ingress:
+
+```bash
+curl -s http://$(minikube ip)/api/v1/auth/login -H 'Content-Type: application/json'   -d '{"email":"<ADMIN_EMAIL>","password":"<ADMIN_PASSWORD>"}' | head -c 120; echo
+```
+
+**Limitación conocida:** Laravel guarda el contador del límite de peticiones en cada pod, así que
+con N réplicas del gateway el límite efectivo es 600 × N por IP. Un contador compartido requeriría
+un almacenamiento común (por ejemplo Redis), que no hace parte de la arquitectura actual.
