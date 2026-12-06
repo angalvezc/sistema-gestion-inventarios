@@ -98,8 +98,9 @@ kubectl -n logitech port-forward svc/rabbitmq 15672:15672   # http://localhost:1
 
 ## 5. Imágenes y microservicios
 
-minikube tiene su propio Docker. `build-images.sh` construye ahí las imágenes con el mismo
-`docker compose build` de siempre (no se suben a ningún registro):
+minikube no ve las imágenes de la máquina (usa su propio motor, containerd). `build-images.sh`
+las construye con el `docker compose build` de siempre y las copia al clúster con
+`minikube image load` (no se suben a ningún registro):
 
 ```bash
 bash k8s/build-images.sh                       # todas (la primera vez tarda varios minutos)
