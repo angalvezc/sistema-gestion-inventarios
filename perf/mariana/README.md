@@ -18,14 +18,34 @@ k6 simula muchos usuarios a la vez y mide tiempos de respuesta y errores.
    bash perf/mariana/run-all.sh M01
    ```
 
-3. Ejecutar las 15 (unos 30 minutos):
+3. Ejecutar las 15 (unos 35 minutos):
 
    ```bash
    bash perf/mariana/run-all.sh
    ```
 
-4. Ver la tabla en `perf/mariana/resultados/RESULTADOS.md`.
+4. Ver las tablas:
+   - `resultados/RESULTADOS.md`: resultados finales (Entrega 4), con la columna **Tipo**.
+   - `resultados/COMPARACION.md`: **antes** (Entrega 3, guardada en `resultados/entrega3/`) vs. **después**.
    El detalle completo de cada prueba queda en `resultados/<ID>.json`.
+
+5. Comparación del escalado horizontal en Kubernetes (con el clúster de `k8s/` desplegado, ~8 min):
+
+   ```bash
+   bash perf/mariana/run-m02-k8s.sh
+   ```
+
+   Corre M02 dentro de minikube con 1 réplica de ms-auth-users y luego con su HPA (2 a 5
+   réplicas). Resultado en `resultados/k8s/M02-kubernetes.md`.
+
+## Optimizaciones de la Entrega 4
+
+| Optimización | Dónde | Prueba que la mide |
+| --- | --- | --- |
+| `bcryptjs` → `bcrypt` nativo: el hash corre en el pool de hilos de libuv, en paralelo y 3-4 veces más rápido (mismo algoritmo y costo; los hashes existentes siguen sirviendo) | ms-auth-users | M01, M02, M03 (Compose, antes/después) |
+| Escalado horizontal con HPA (2 a 5 réplicas) | `k8s/20-ms-auth-users.yaml` | M02 en Kubernetes: 1 réplica vs. HPA |
+| Publicador único del outbox (candado de PostgreSQL) para varias réplicas | ms-inventory-stock | M14, M15 (que el orden y la entrega se mantienen) |
+| M07 ampliada de 300 a 600 VUs para encontrar el punto de quiebre | `M07-estres-stock.js` | M07 |
 
 `run-all.sh` sube temporalmente el límite de peticiones del gateway (todas las pruebas salen
 de una sola IP), lo baja a 600/min para M11 y al final lo restaura. En M15 apaga y enciende
@@ -41,7 +61,7 @@ RabbitMQ automáticamente. No modifica `docker/.env`.
 | M04 | Sobrecosto del gateway: GET /stock directo vs. gateway | RNF05 | diferencia de p95 < 50 ms |
 | M05 | Consulta de saldos GET /stock (50 VUs, 2 min) | RNF06 | p95 < 2 s |
 | M06 | Saldo por producto GET /stock/{id} (100 VUs, 2 min) | RF03 | p95 < 2 s |
-| M07 | Estrés: rampa 50 → 300 VUs | RNF06 | punto de quiebre (p95 ≥ 2 s) |
+| M07 | Estrés: rampa 50 → 600 VUs | RNF06 | punto de quiebre (p95 ≥ 2 s) |
 | M08 | 300 salidas concurrentes sobre 100 unidades | RF04 | 100 aceptadas, 200 rechazadas, saldo final 0 |
 | M09 | Transferencias concurrentes A ↔ B (30 VUs) | RF05 | suma A + B constante, sin negativos |
 | M10 | Alertas GET /stock/alerts (50 VUs) | RF06 | p95 < 1 s |

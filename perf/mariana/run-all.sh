@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Ejecuta las pruebas de rendimiento de Mariana (k6) y arma resultados/RESULTADOS.md.
+# Ejecuta las pruebas de rendimiento de Mariana (k6) y arma resultados/RESULTADOS.md
+# y resultados/COMPARACION.md (antes: Entrega 3, guardada en resultados/entrega3/).
 #
 # Uso (desde la raíz del repositorio, con el entorno de Docker Compose levantado):
-#   bash perf/mariana/run-all.sh            # las 15 pruebas (~30 min)
+#   bash perf/mariana/run-all.sh            # las 15 pruebas (~35 min)
 #   bash perf/mariana/run-all.sh M01 M05    # solo algunas
 #
 # k6 no se instala: corre con su imagen oficial de Docker, conectado a la red
@@ -104,21 +105,7 @@ echo ""
 echo ">> Restaurando el gateway con su configuración normal"
 "${COMPOSE[@]}" up -d --force-recreate api-gateway >/dev/null
 
-# ---------- Tabla de resultados ----------
-{
-  echo "# Resultados preliminares de rendimiento — Mariana Duque Giraldo"
-  echo ""
-  echo "Fecha: $(date '+%Y-%m-%d %H:%M') · Herramienta: k6 ($K6_IMAGE) · Entorno: Docker Compose en $(uname -sr)"
-  echo ""
-  echo "Tiempos en milisegundos, medidos sobre la petición principal de cada prueba (sin login ni preparación de datos)."
-  echo ""
-  echo "| ID | Escenario | Peticiones | Req/s | Mediana | p95 | p99 | Errores | Checks | Resultado | Observaciones |"
-  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-  for id in M01 M02 M03 M04 M05 M06 M07 M08 M09 M10 M11 M12 M13 M14 M15; do
-    if [ -f "$RESULTS/$id.md" ]; then cat "$RESULTS/$id.md"; fi
-  done
-  if [ -n "$OUTBOX_NOTE" ]; then echo ""; echo "$OUTBOX_NOTE"; fi
-} > "$RESULTS/RESULTADOS.md"
+# ---------- Tablas de resultados ----------
+# RESULTADOS.md (finales, con la columna Tipo) y COMPARACION.md (Entrega 3 vs. Entrega 4).
+python3 "$PERF_DIR/comparar.py" "Docker Compose en $(uname -sr)" "$OUTBOX_NOTE"
 
-echo ""
-echo ">> Tabla generada en perf/mariana/resultados/RESULTADOS.md"
