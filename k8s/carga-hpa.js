@@ -20,7 +20,7 @@ export const options = {
 };
 
 export default function () {
-  const res = http.get(`${STOCK}/stock?size=100`);
+  const res = http.get(`${STOCK}/api/v1/stock?size=100`);
   check(res, { 'saldos 200': (r) => r.status === 200 });
-  http.get(`${STOCK}/stock/alerts`);
+  http.get(`${STOCK}/api/v1/stock/alerts`);
 }
