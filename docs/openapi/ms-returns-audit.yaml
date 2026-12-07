@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-returns-audit API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Kardex inalterable (RF07, RNF12), devoluciones y garantías (RF11) y métricas del dashboard (RF12).
 
@@ -51,6 +51,12 @@ paths:
           description: Hasta, inclusive (AAAA-MM-DD en hora de Colombia, o fecha ISO 8601)
           schema:
             type: string
+        - name: reference
+          in: query
+          description: Texto contenido en la referencia, sin distinguir mayúsculas (p. ej. GARANTIA-DELL-0012 para rastrear un caso de garantía)
+          schema:
+            type: string
+            maxLength: 100
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:

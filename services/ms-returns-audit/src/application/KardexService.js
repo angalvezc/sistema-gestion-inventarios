@@ -44,6 +44,8 @@ class KardexService {
   }
 
   // Filtros de la Entrega 2 (§2.1): producto, bodega, fechas, tipo y usuario.
+  // Entrega 4: también por referencia (texto contenido), para rastrear un caso
+  // completo con su código, por ejemplo una garantía GARANTIA-DELL-0012.
   async list(query = {}) {
     const { page, size } = parsePagination(query);
     const filters = {
@@ -53,6 +55,7 @@ class KardexService {
       type: this.#optionalType(query.type),
       from: parseDate(query.from, 'from'),
       to: parseDate(query.to, 'to', true),
+      reference: this.#optionalReference(query.reference),
     };
     const { items, total } = await this.repo.findPage({ ...filters, limit: size, offset: page * size });
     return { content: items, page, size, totalElements: total };
@@ -123,6 +126,13 @@ class KardexService {
     const id = Number(value);
     if (!Number.isInteger(id) || id <= 0) throw new ValidationError('warehouseId debe ser un entero positivo');
     return id;
+  }
+
+  #optionalReference(value) {
+    if (value === undefined || value === null || String(value).trim() === '') return undefined;
+    const text = String(value).trim();
+    if (text.length > 100) throw new ValidationError('reference debe tener máximo 100 caracteres');
+    return text;
   }
 
   #optionalType(value) {

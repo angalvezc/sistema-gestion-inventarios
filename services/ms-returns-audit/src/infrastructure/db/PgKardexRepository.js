@@ -72,7 +72,7 @@ class PgKardexRepository {
     }
   }
 
-  async findPage({ productId, warehouseId, type, userId, from, to, limit, offset }) {
+  async findPage({ productId, warehouseId, type, userId, from, to, reference, limit, offset }) {
     const conditions = [];
     const params = [];
     const add = (sql, value) => {
@@ -86,6 +86,12 @@ class PgKardexRepository {
     add('user_id = ?', userId);
     add('occurred_at >= ?', from);
     add('occurred_at < ?', to);
+    // Búsqueda por texto contenido, sin distinguir mayúsculas. Se escapan los
+    // comodines de LIKE para que "%" o "_" escritos por el usuario sean literales.
+    if (reference !== undefined) {
+      const literal = reference.replace(/[\\%_]/g, (c) => '\\' + c);
+      add("reference ILIKE ? ESCAPE '\\'", `%${literal}%`);
+    }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [page, count] = await Promise.all([
