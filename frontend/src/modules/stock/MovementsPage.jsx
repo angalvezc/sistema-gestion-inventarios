@@ -152,12 +152,12 @@ export default function MovementsPage() {
                 className="input"
                 type="text"
                 maxLength={100}
-                placeholder="FACTURA-2026-0042, REMISIÓN 118…"
+                placeholder="FACTURA-2026-0042, REMISIÓN 118, GARANTIA-DELL-0012…"
                 value={form.reference}
                 onChange={set('reference')}
                 required
               />
-              <span className="hint">Documento que respalda el movimiento. Queda en el Kardex.</span>
+              <span className="hint">Documento que respalda el movimiento. Queda en el Kardex. Si envías un producto al proveedor por garantía, usa el mismo código de la devolución del cliente (por ejemplo GARANTIA-DELL-0012).</span>
             </div>
 
             {/* Vista previa del saldo: lo que va a quedar en la bodega */}

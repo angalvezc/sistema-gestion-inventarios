@@ -27,11 +27,11 @@ const DISPOSITION = { RESTOCK: 'Reingreso', DAMAGED: 'Avería' };
 // el origen dice de quién viene. Enviar algo al proveedor es una Salida en Movimientos.
 const ORIGIN_FORM = { CLIENT: 'Cliente nos devuelve', SUPPLIER: 'Proveedor nos devuelve (garantía)' };
 const ORIGIN_HELP = {
-  CLIENT: 'Mercancía que un cliente devuelve: una venta devuelta o una garantía del cliente.',
+  CLIENT: 'Mercancía que un cliente devuelve: una venta devuelta o una garantía del cliente. Antes de registrarla, verifica la factura y la vigencia de la garantía.',
   SUPPLIER: 'Mercancía que el proveedor te envía de vuelta después de una garantía: el equipo reparado o uno de reemplazo.',
 };
 const REASON_EXAMPLE = {
-  CLIENT: 'Cliente devuelve portátil por cambio de referencia',
+  CLIENT: 'Factura FV-2026-0815: monitor con falla de encendido, va a garantía GARANTIA-DELL-0012',
   SUPPLIER: 'Dell envía monitor reparado (garantía GARANTIA-DELL-0012)',
 };
 
@@ -300,6 +300,11 @@ function ReturnForm({ open, warehouses, onClose, onCreated }) {
           </li>
           <li>
             Las devoluciones se reciben en <strong>cualquiera de las dos bodegas</strong>: la mercancía queda en la bodega que la recibe.
+          </li>
+          <li>
+            <strong>Garantías con proveedor:</strong> usa un mismo código, por ejemplo <code>GARANTIA-DELL-0012</code>, en la
+            devolución del cliente, en la salida hacia el proveedor y en la devolución del proveedor. Así el caso completo
+            se rastrea en el Kardex.
           </li>
         </ul>
 
