@@ -11,11 +11,22 @@ class ProductCatalog {
     this.ttlMs = ttlMs;
     this.notFoundTtlMs = notFoundTtlMs;
     this.cache = new Map();
+    // Consultas en curso: si varias peticiones necesitan el mismo producto a la vez
+    // (por ejemplo 50 dashboards con la caché vacía), comparten una sola llamada a
+    // ms-products en lugar de repetirla (Entrega 4, optimización de A14).
+    this.pending = new Map();
   }
 
   async getProduct(id) {
     const hit = this.cache.get(id);
     if (hit && hit.expiresAt > Date.now()) return hit.value;
+    if (this.pending.has(id)) return this.pending.get(id);
+    const request = this.#fetch(id).finally(() => this.pending.delete(id));
+    this.pending.set(id, request);
+    return request;
+  }
+
+  async #fetch(id) {
     const value = await this.rest.get(`/api/v1/products/${id}`); // null si no existe; 503 si no responde
     this.cache.set(id, { value, expiresAt: Date.now() + (value ? this.ttlMs : this.notFoundTtlMs) });
     return value;

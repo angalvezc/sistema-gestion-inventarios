@@ -10,9 +10,21 @@ class DashboardService {
     this.repo = kardexRepository;
     this.catalog = productCatalog;
     this.timezone = timezone;
+    this.inFlight = null;
   }
 
-  async metrics() {
+  // Si ya hay un cálculo en curso, las demás peticiones esperan ese mismo resultado
+  // en lugar de recalcular (Entrega 4, optimización de A14): con la caché de precios
+  // vacía, 50 usuarios simultáneos hacían 50 recorridos completos del catálogo y
+  // superaban el tiempo máximo del gateway (504).
+  metrics() {
+    if (!this.inFlight) {
+      this.inFlight = this.#compute().finally(() => { this.inFlight = null; });
+    }
+    return this.inFlight;
+  }
+
+  async #compute() {
     const [balances, movementsToday] = await Promise.all([
       this.repo.latestBalances(),
       this.repo.countMovementsToday(this.timezone),
