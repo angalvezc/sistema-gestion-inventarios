@@ -57,6 +57,11 @@ run_k6() {
     "$K6_IMAGE" run --quiet "$1" || true
 }
 
+# Despierta los procesos de Apache del gateway antes de cada prueba (ver warmup.js).
+warm_up() {
+  docker run --rm -i --user "$(id -u):$(id -g)" --network "$NETWORK"     -v "$PERF_DIR:/perf" -w /perf "$K6_IMAGE" run --quiet warmup.js || true
+}
+
 pending_outbox() {
   "${COMPOSE[@]}" exec -T db-stock sh -c \
     'psql -U "$POSTGRES_USER" -d db_stock -tAc "SELECT COUNT(*) FROM outbox_event WHERE published = FALSE"' | tr -d '[:space:]'
@@ -74,6 +79,7 @@ for id in "${TESTS[@]}"; do
 
   echo ""
   echo "################ $id ($script) ################"
+  warm_up
   if [ "$id" = "M15" ]; then
     # Caída programada del broker: se apaga ~30 s después de iniciar la carga y se
     # enciende 30 s más tarde (los primeros segundos son la preparación de datos).
