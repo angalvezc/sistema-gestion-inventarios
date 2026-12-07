@@ -82,6 +82,15 @@
   gap: var(--s2);
   pointer-events: none;
 }
+/* Anula los estilos por defecto del popover (centrado, borde, fondo) */
+.toasts[popover] {
+  inset: auto var(--s6) var(--s6) auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
 .toast {
   display: flex;
   align-items: center;
@@ -174,10 +183,9 @@
 }
 
 @media (max-width: 560px) {
-  .toasts {
-    left: var(--s4);
-    right: var(--s4);
-    bottom: var(--s4);
+  .toasts,
+  .toasts[popover] {
+    inset: auto var(--s4) var(--s4) var(--s4);
   }
   .toast {
     max-width: none;

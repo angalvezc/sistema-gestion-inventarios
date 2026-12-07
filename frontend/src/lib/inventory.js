@@ -47,3 +47,17 @@ export function stockErrorMessage(err) {
   if (err.status === 0) return 'No hay conexión con el servidor.';
   return err.message || 'No se pudo completar la operación.';
 }
+
+// Busca por id los registros de otro servicio (productos, proveedores) para
+// mostrar nombres. Si alguno falla, su valor queda en null y la pantalla sigue.
+export async function loadByIds(path, ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const results = await Promise.allSettled(unique.map((id) => api.get(`${path}/${id}`)));
+  return Object.fromEntries(unique.map((id, i) => [id, results[i].status === 'fulfilled' ? results[i].value : null]));
+}
+
+export const warehouseLabel = (warehouses, id) => {
+  const w = (warehouses || []).find((x) => x.id === id);
+  if (w) return `${w.code} · ${w.city}`;
+  return id === null || id === undefined ? 'Bodega sin definir' : `Bodega ${id}`;
+};
