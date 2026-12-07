@@ -53,6 +53,9 @@ metadata:
 spec:
   backoffLimit: 0
   template:
+    metadata:
+      labels:
+        role: perf          # las NetworkPolicies dejan llegar al gateway a los pods de pruebas
     spec:
       restartPolicy: Never
       containers:

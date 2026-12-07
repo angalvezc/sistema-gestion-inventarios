@@ -2,7 +2,7 @@
 // Corre DENTRO del clúster (k6 en un pod temporal) y consulta saldos, la operación
 // de mayor demanda según la Entrega 2:
 //
-//   kubectl -n logitech run carga-hpa --rm -i --restart=Never --image=grafana/k6:0.54.0 -- run - < k8s/carga-hpa.js
+//   kubectl -n logitech run carga-hpa --rm -i --restart=Never --labels=role=perf --image=grafana/k6:0.54.0 -- run - < k8s/carga-hpa.js
 //
 // En otra terminal, mirar cómo suben las réplicas:
 //   kubectl -n logitech get hpa ms-inventory-stock -w
