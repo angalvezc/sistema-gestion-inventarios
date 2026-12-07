@@ -19,14 +19,27 @@ Docker dentro de la red de Docker Compose.
    bash perf/andres/run-all.sh A01
    ```
 
-3. Ejecutar las 15 (unos 25 minutos):
+3. Ejecutar las 15 (unos 30 minutos):
 
    ```bash
    bash perf/andres/run-all.sh
    ```
 
-4. Ver la tabla en `perf/andres/resultados/RESULTADOS.md`.
+4. Ver las tablas:
+   - `resultados/RESULTADOS.md`: resultados finales (Entrega 4), con la columna **Tipo**.
+   - `resultados/COMPARACION.md`: **antes** (Entrega 3, guardada en `resultados/entrega3/`) vs. **después**.
    El detalle completo de cada prueba queda en `resultados/<ID>.json`.
+
+## Optimizaciones de la Entrega 4
+
+| Optimización | Dónde | Prueba que la mide |
+| --- | --- | --- |
+| Apache del gateway con 20 procesos listos desde el arranque y 20 siempre libres (`mpm_prefork`): una ráfaga de 50 usuarios ya no espera a que Apache cree procesos | `api-gateway/docker/mpm_prefork.conf` | A10 (ráfaga en frío) |
+| Rutas de Laravel precompiladas (`php artisan route:cache`) al construir la imagen | `api-gateway/Dockerfile` | todas las que pasan por el gateway |
+| A04 ampliada a prueba de estrés (50 → 400 VUs) para encontrar el punto de quiebre | `A04-detalle-producto.js` | A04 |
+
+Las pruebas de Andrés corren **sin calentar** el gateway, a propósito: A10 debe demostrar que la
+ráfaga se atiende bien en frío.
 
 `run-all.sh` sube temporalmente el límite de peticiones del gateway (todas las pruebas salen
 de una sola IP) y al final lo restaura. En A15 apaga y enciende ms-returns-audit
@@ -39,7 +52,7 @@ automáticamente. No modifica `docker/.env`.
 | A01 | Listado de productos (50 VUs, 2 min) | RF02 | p95 < 1 s |
 | A02 | Búsqueda por nombre, SKU o código de barras (50 VUs, 2 min) | RF02 | p95 < 1.5 s |
 | A03 | 20 usuarios crean a la vez el mismo SKU, 5 rondas | RF02 | 5 creados, 95 rechazados con 409, ningún 500 |
-| A04 | Detalle de producto con especificaciones (100 VUs) | RF02 | p95 < 500 ms |
+| A04 | Estrés: detalle de producto, rampa 50 → 400 VUs | RF02 | p95 < 500 ms hasta 200 VUs; punto de quiebre (p95 ≥ 2 s) |
 | A05 | Directorio y búsqueda de proveedores (50 VUs) | RF08 | p95 < 1 s |
 | A06 | Creación de proveedores con contacto y NIT válido (20 VUs) | RF08 | p95 < 1 s |
 | A07 | Crear órdenes (validación REST a productos y proveedores) (30 VUs, 2 min) | RF09 | p95 < 2 s |

@@ -77,9 +77,11 @@ spec:
             # el gateway no es alcanzable desde fuera del clúster.
             - name: TRUSTED_PROXIES
               value: "*"
+          # Apache arranca con 20 procesos listos (api-gateway/docker/mpm_prefork.conf,
+          # optimización de A10): más memoria base que con la configuración por defecto.
           resources:
-            requests: { cpu: 200m, memory: 192Mi }
-            limits: { cpu: "1", memory: 512Mi }
+            requests: { cpu: 200m, memory: 256Mi }
+            limits: { cpu: "1", memory: 768Mi }
           # /health/* no depende de los microservicios: si uno cae, el gateway sigue
           # atendiendo las rutas de los demás (RNF09).
           readinessProbe:

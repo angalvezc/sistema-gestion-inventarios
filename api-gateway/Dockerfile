@@ -19,6 +19,8 @@ RUN docker-php-ext-install opcache && a2enmod rewrite
 # Apache escucha en 8080: un usuario sin privilegios no puede usar el puerto 80.
 COPY api-gateway/docker/apache.conf /etc/apache2/sites-available/000-default.conf
 COPY api-gateway/docker/php.ini /usr/local/etc/php/conf.d/gateway.ini
+# Entrega 4: más procesos de Apache listos desde el arranque (optimización de A10).
+COPY api-gateway/docker/mpm_prefork.conf /etc/apache2/mods-available/mpm_prefork.conf
 RUN echo "Listen 8080" > /etc/apache2/ports.conf
 
 # Valores no secretos por defecto (los secretos llegan por variables de entorno).
@@ -31,6 +33,11 @@ ENV APP_ENV=production \
 
 WORKDIR /var/www/html
 COPY --from=vendor --chown=www-data:www-data /app /var/www/html
+
+# Entrega 4: las rutas de Laravel quedan precompiladas en bootstrap/cache, así no se
+# leen y registran en cada petición. (No se usa config:cache: congelaría la
+# configuración del momento de construir y dejarían de servir las variables de entorno.)
+RUN php artisan route:cache && chown -R www-data:www-data bootstrap/cache
 
 # Seguridad: Apache corre con el usuario www-data, sin privilegios de root.
 USER www-data

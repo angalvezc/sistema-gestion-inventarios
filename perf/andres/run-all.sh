@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Ejecuta las pruebas de rendimiento de Andrés (k6) y arma resultados/RESULTADOS.md.
+# Ejecuta las pruebas de rendimiento de Andrés (k6) y arma resultados/RESULTADOS.md
+# y resultados/COMPARACION.md (antes: Entrega 3, guardada en resultados/entrega3/).
+# Sin calentamiento del gateway a propósito: A10 debe mostrar que Apache aguanta la
+# ráfaga en frío (optimización de la Entrega 4).
 #
 # Uso (desde la raíz del repositorio, con el entorno de Docker Compose levantado):
 #   bash perf/andres/run-all.sh             # las 15 pruebas (~25 min)
@@ -75,20 +78,6 @@ echo ""
 echo ">> Restaurando el gateway con su configuración normal"
 "${COMPOSE[@]}" up -d --force-recreate api-gateway >/dev/null
 
-# ---------- Tabla de resultados ----------
-{
-  echo "# Resultados preliminares de rendimiento — Andrés Felipe Gálvez Carmona"
-  echo ""
-  echo "Fecha: $(date '+%Y-%m-%d %H:%M') · Herramienta: k6 ($K6_IMAGE) · Entorno: Docker Compose en $(uname -sr)"
-  echo ""
-  echo "Tiempos en milisegundos, medidos sobre la petición principal de cada prueba (sin login ni preparación de datos)."
-  echo ""
-  echo "| ID | Escenario | Peticiones | Req/s | Mediana | p95 | p99 | Errores | Checks | Resultado | Observaciones |"
-  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-  for id in "${ALL[@]}"; do
-    if [ -f "$RESULTS/$id.md" ]; then cat "$RESULTS/$id.md"; fi
-  done
-} > "$RESULTS/RESULTADOS.md"
-
-echo ""
-echo ">> Tabla generada en perf/andres/resultados/RESULTADOS.md"
+# ---------- Tablas de resultados ----------
+# RESULTADOS.md (finales, con la columna Tipo) y COMPARACION.md (Entrega 3 vs. Entrega 4).
+python3 "$PERF_DIR/comparar.py" "Docker Compose en $(uname -sr)"
