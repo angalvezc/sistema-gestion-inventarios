@@ -10,6 +10,9 @@
   box-shadow: 0 30px 60px -20px rgba(17, 28, 51, 0.45);
   overflow: visible;
 }
+.dialog-wide {
+  width: min(760px, calc(100vw - 32px));
+}
 .dialog[open] {
   animation: dialog-in 260ms var(--ease-out);
 }

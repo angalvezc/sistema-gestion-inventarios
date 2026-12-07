@@ -52,11 +52,6 @@
 .users-actions .btn + .btn {
   margin-left: var(--s2);
 }
-.btn-danger-ghost:hover:not(:disabled) {
-  border-color: var(--void);
-  color: var(--void);
-  background: var(--void-soft);
-}
 
 .user-form {
   display: grid;

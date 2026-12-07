@@ -139,6 +139,11 @@ a {
 .btn-void:hover {
   background: #a50d26;
 }
+.btn-danger-ghost:hover:not(:disabled) {
+  border-color: var(--void);
+  color: var(--void);
+  background: var(--void-soft);
+}
 .btn-sm {
   min-height: 36px;
   padding: 0 var(--s3);

@@ -4,7 +4,7 @@ import './overlays.css';
 
 // Diálogo modal sobre <dialog> nativo: atrapa el foco y se cierra con Esc.
 // Se usa solo cuando la tarea necesita foco protegido (formularios, confirmaciones).
-export default function Dialog({ open, title, onClose, children, footer, tone }) {
+export default function Dialog({ open, title, onClose, children, footer, tone, wide }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export default function Dialog({ open, title, onClose, children, footer, tone })
   return (
     <dialog
       ref={ref}
-      className={`dialog ${tone ? `dialog-${tone}` : ''}`}
+      className={`dialog ${tone ? `dialog-${tone}` : ''} ${wide ? 'dialog-wide' : ''}`}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
