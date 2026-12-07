@@ -35,8 +35,10 @@ Docker dentro de la red de Docker Compose.
 | Optimización | Dónde | Prueba que la mide |
 | --- | --- | --- |
 | Apache del gateway con 20 procesos listos desde el arranque y 20 siempre libres (`mpm_prefork`): una ráfaga de 50 usuarios ya no espera a que Apache cree procesos | `api-gateway/docker/mpm_prefork.conf` | A10 (ráfaga en frío) |
+| Apache sin conexiones persistentes (`KeepAlive Off`): antes cada usuario retenía un proceso 5 s después de su respuesta y los demás esperaban | `api-gateway/docker/mpm_prefork.conf` | A10, A01, A04 |
+| Dashboard con cálculo compartido: si 50 usuarios piden las métricas a la vez se calculan una sola vez, y cada precio se pide a ms-products una sola vez aunque lo necesiten varias consultas | `services/ms-returns-audit` (`DashboardService`, `ProductCatalog`) | A14 (antes 2.35 % de errores con la caché vacía) |
 | Rutas de Laravel precompiladas (`php artisan route:cache`) al construir la imagen | `api-gateway/Dockerfile` | todas las que pasan por el gateway |
-| A04 ampliada a prueba de estrés (50 → 400 VUs) para encontrar el punto de quiebre | `A04-detalle-producto.js` | A04 |
+| A04 ampliada a prueba de estrés (50 → 200 VUs) para encontrar el punto de quiebre | `A04-detalle-producto.js` | A04 |
 
 Las pruebas de Andrés corren **sin calentar** el gateway, a propósito: A10 debe demostrar que la
 ráfaga se atiende bien en frío.
@@ -52,7 +54,7 @@ automáticamente. No modifica `docker/.env`.
 | A01 | Listado de productos (50 VUs, 2 min) | RF02 | p95 < 1 s |
 | A02 | Búsqueda por nombre, SKU o código de barras (50 VUs, 2 min) | RF02 | p95 < 1.5 s |
 | A03 | 20 usuarios crean a la vez el mismo SKU, 5 rondas | RF02 | 5 creados, 95 rechazados con 409, ningún 500 |
-| A04 | Estrés: detalle de producto, rampa 50 → 400 VUs | RF02 | p95 < 500 ms hasta 200 VUs; punto de quiebre (p95 ≥ 2 s) |
+| A04 | Estrés: detalle de producto, rampa 50 → 200 VUs | RF02 | p95 < 500 ms en cada escalón; punto de quiebre (p95 ≥ 2 s) |
 | A05 | Directorio y búsqueda de proveedores (50 VUs) | RF08 | p95 < 1 s |
 | A06 | Creación de proveedores con contacto y NIT válido (20 VUs) | RF08 | p95 < 1 s |
 | A07 | Crear órdenes (validación REST a productos y proveedores) (30 VUs, 2 min) | RF09 | p95 < 2 s |

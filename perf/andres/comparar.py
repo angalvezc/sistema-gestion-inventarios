@@ -110,7 +110,7 @@ def write_comparison():
         )
     lines += [
         "",
-        "Nota: A04 cambió de alcance (Entrega 3: 100 VUs fijos; Entrega 4: estrés de 50 a 400 VUs), así",
+        "Nota: A04 cambió de alcance (Entrega 3: 100 VUs fijos; Entrega 4: estrés de 50 a 200 VUs), así",
         "que su comparación de p95 y req/s no es directa: ver la curva por nivel en RESULTADOS.md.",
     ]
     (RESULTS / "COMPARACION.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
