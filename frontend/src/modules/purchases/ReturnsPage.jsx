@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { ROLES } from '../../auth/permissions.js';
@@ -21,6 +22,18 @@ import './purchases.css';
 const PAGE_SIZE = 15;
 const ORIGIN = { CLIENT: 'Cliente', SUPPLIER: 'Proveedor' };
 const DISPOSITION = { RESTOCK: 'Reingreso', DAMAGED: 'Avería' };
+
+// Una devolución SIEMPRE es mercancía que entra (o vuelve) a una bodega de LogiTech;
+// el origen dice de quién viene. Enviar algo al proveedor es una Salida en Movimientos.
+const ORIGIN_FORM = { CLIENT: 'Cliente nos devuelve', SUPPLIER: 'Proveedor nos devuelve (garantía)' };
+const ORIGIN_HELP = {
+  CLIENT: 'Mercancía que un cliente devuelve: una venta devuelta o una garantía del cliente.',
+  SUPPLIER: 'Mercancía que el proveedor te envía de vuelta después de una garantía: el equipo reparado o uno de reemplazo.',
+};
+const REASON_EXAMPLE = {
+  CLIENT: 'Cliente devuelve portátil por cambio de referencia',
+  SUPPLIER: 'Dell envía monitor reparado (garantía GARANTIA-DELL-0012)',
+};
 
 // RF11: devoluciones (ms-returns-audit). Los ítems de reingreso vuelven al stock por
 // RabbitMQ (return.processed); los de avería son baja y no suman inventario.
@@ -46,7 +59,7 @@ export default function ReturnsPage() {
     <div className="purchases-page">
       <PageHeader
         title="Devoluciones"
-        description="Lo que vuelve de clientes o proveedores: reingresa al inventario o se da de baja por avería."
+        description="Mercancía que vuelve a las bodegas, de clientes o de proveedores por garantía: reingresa al inventario o queda como avería."
         actions={
           canCreate && (
             <button type="button" className="btn" onClick={() => setCreating(true)}>
@@ -215,19 +228,32 @@ function ReturnForm({ open, warehouses, onClose, onCreated }) {
         <fieldset className="field order-status">
           <legend className="caps">Origen</legend>
           <div className="segmented">
-            {Object.entries(ORIGIN).map(([value, label]) => (
+            {Object.entries(ORIGIN_FORM).map(([value, label]) => (
               <label key={value}>
                 <input type="radio" name="rf-origin" value={value} checked={origin === value} onChange={() => setOrigin(value)} />
                 {label}
               </label>
             ))}
           </div>
+          <p className="hint origin-help">
+            {ORIGIN_HELP[origin]}
+            {origin === 'SUPPLIER' && (
+              <>
+                {' '}
+                Para <strong>enviarle</strong> un producto al proveedor, registra una{' '}
+                <Link to="/movimientos" onClick={onClose}>
+                  Salida en Movimientos
+                </Link>
+                .
+              </>
+            )}
+          </p>
         </fieldset>
         <div className="field">
           <label htmlFor="rf-reason" className="caps">
             Motivo
           </label>
-          <textarea id="rf-reason" className="input textarea" rows={2} maxLength={300} placeholder="Cliente devuelve portátil por cambio de referencia" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <textarea id="rf-reason" className="input textarea" rows={2} maxLength={300} placeholder={REASON_EXAMPLE[origin]} value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
 
         <ProductPicker label="Agregar producto" value={null} onChange={addProduct} />
@@ -263,7 +289,19 @@ function ReturnForm({ open, warehouses, onClose, onCreated }) {
             ))}
           </div>
         )}
-        {items.length === 0 && <EmptyNote>Busca los productos devueltos. Por cada uno eliges la bodega y si reingresa al inventario o es avería.</EmptyNote>}
+        {items.length === 0 && <EmptyNote>Busca los productos devueltos. Por cada uno eliges la bodega que lo recibe y si reingresa al inventario o es avería.</EmptyNote>}
+
+        <ul className="return-rules hint">
+          <li>
+            <strong>Reingreso:</strong> llega en buen estado y se puede vender de nuevo; suma al stock de la bodega.
+          </li>
+          <li>
+            <strong>Avería:</strong> llega dañado; queda registrado en el historial y no suma al stock.
+          </li>
+          <li>
+            Las devoluciones se reciben en <strong>cualquiera de las dos bodegas</strong>: la mercancía queda en la bodega que la recibe.
+          </li>
+        </ul>
 
         {items.length > 0 && (
           <div className="return-summary" aria-live="polite">

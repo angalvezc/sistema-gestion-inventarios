@@ -221,3 +221,14 @@
     width: 110px;
   }
 }
+
+.origin-help {
+  margin-top: var(--s2);
+  max-width: 70ch;
+}
+.return-rules {
+  margin: 0;
+  padding-left: var(--s5);
+  display: grid;
+  gap: 2px;
+}
