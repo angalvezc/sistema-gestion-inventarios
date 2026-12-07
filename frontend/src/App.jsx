@@ -14,6 +14,8 @@ import TransfersPage from './modules/stock/TransfersPage.jsx';
 import UsersPage from './modules/users/UsersPage.jsx';
 import ProductsPage from './modules/catalog/ProductsPage.jsx';
 import SuppliersPage from './modules/catalog/SuppliersPage.jsx';
+import OrdersPage from './modules/purchases/OrdersPage.jsx';
+import ReturnsPage from './modules/purchases/ReturnsPage.jsx';
 
 // Pantalla de cada módulo. Los que aún no existen muestran un aviso temporal;
 // cada integrante reemplaza aquí el suyo cuando lo construye.
@@ -25,6 +27,8 @@ const SCREENS = {
   usuarios: UsersPage,
   productos: ProductsPage,
   proveedores: SuppliersPage,
+  ordenes: OrdersPage,
+  devoluciones: ReturnsPage,
 };
 
 export default function App() {

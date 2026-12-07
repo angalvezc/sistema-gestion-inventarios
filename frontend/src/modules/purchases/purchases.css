@@ -1,0 +1,223 @@
+.purchases-page {
+  display: grid;
+  gap: var(--s6);
+}
+
+.order-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s4);
+}
+.order-filters .field {
+  min-width: 240px;
+}
+.order-status {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.order-status legend {
+  margin-bottom: var(--s2);
+  padding: 0;
+  color: var(--mute);
+}
+
+/* ---------- Talonario de órdenes ---------- */
+.order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: var(--s4);
+}
+.order-card {
+  transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+.order-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.order-open {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.order-open:focus-visible {
+  outline-offset: 6px;
+}
+.order-line {
+  font-size: var(--text-sm);
+}
+.order-total {
+  margin: var(--s2) 0;
+  font: 700 var(--text-xl) / 1.1 var(--font-caps);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Detalle: historial como línea de tiempo ---------- */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--s5);
+  display: grid;
+  gap: var(--s3);
+  border-left: 2px dashed var(--line);
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+}
+.timeline-dot {
+  position: absolute;
+  left: calc(var(--s5) * -1 - 7px);
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--navy);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.timeline-RECEIVED .timeline-dot {
+  background: var(--carbon);
+}
+.timeline-CANCELLED .timeline-dot {
+  background: var(--void);
+}
+.timeline .mute {
+  font-size: var(--text-sm);
+}
+
+/* ---------- Formulario de orden ---------- */
+.input-num {
+  width: 96px;
+  text-align: right;
+}
+.input-money {
+  width: 140px;
+}
+.order-items td {
+  vertical-align: middle;
+}
+.form-total {
+  margin-right: auto;
+  align-self: center;
+  color: var(--mute);
+}
+.form-total strong {
+  margin-left: var(--s2);
+  font: 700 var(--text-xl) / 1 var(--font-caps);
+}
+
+/* ---------- Devoluciones ---------- */
+.returns-filter {
+  margin-bottom: var(--s5);
+}
+.return-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.return-card {
+  --coupon-notch-bg: var(--paper);
+  box-shadow: none;
+  border: 1px solid var(--line);
+}
+.return-card .coupon-stub {
+  border-left-color: var(--line);
+}
+.return-card .coupon-stub::before,
+.return-card .coupon-stub::after {
+  display: none;
+}
+.return-stub {
+  display: grid;
+  gap: var(--s2);
+  justify-items: center;
+}
+.return-reason {
+  font-weight: 600;
+}
+.return-items {
+  list-style: none;
+  margin: var(--s2) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s1);
+  font-size: var(--text-sm);
+}
+.return-items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: baseline;
+}
+.return-items .carbon {
+  min-width: 28px;
+  font-weight: 700;
+}
+
+.return-rows {
+  display: grid;
+  gap: var(--s2);
+}
+.return-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 170px auto auto;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.return-row .icon-btn {
+  margin: 0;
+}
+.return-row .input-num {
+  width: 100%;
+}
+.segmented-compact label {
+  min-height: 34px;
+  padding: 0 var(--s3);
+}
+.segmented-compact label.seg-damaged:has(input:checked) {
+  color: var(--void);
+}
+.return-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  padding: var(--s3) var(--s4);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--stub);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 720px) {
+  .order-grid {
+    grid-template-columns: 1fr;
+  }
+  .order-filters .field {
+    min-width: 0;
+    width: 100%;
+  }
+  .return-row {
+    grid-template-columns: 1fr 80px auto;
+  }
+  .return-row-product {
+    grid-column: 1 / -1;
+  }
+  .order-items .input-money {
+    width: 110px;
+  }
+}
