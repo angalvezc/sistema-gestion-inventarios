@@ -12,14 +12,14 @@
 | Integrante | Pruebas | Cumplen (Entrega 3) | Cumplen (Entrega 4) | Optimización principal |
 | --- | --- | --- | --- | --- |
 | Mariana Duque Giraldo | 15 (M01–M15) | 14 | **15** | Login con `bcrypt` nativo + escalado horizontal (HPA) |
-| Andrés Felipe Gálvez Carmona | 15 (A01–A15) | 14 | _pendiente_ | _pendiente_ |
+| Andrés Felipe Gálvez Carmona | 15 (A01–A15) | 14 | **15** | Apache del gateway sin esperas en ráfagas + dashboard con cálculo compartido |
 
 - **Herramienta:** k6 (imagen oficial `grafana/k6:0.54.0`).
 - **Entornos:** Docker Compose sobre Ubuntu (resultados finales y comparación antes/después) y
   Kubernetes en minikube (efecto del escalado horizontal).
 - Todas las peticiones pasan por el **API Gateway**, salvo la medición directa de comparación en M04.
 - Cada prueba tiene un **tipo**: carga, pico, estrés, concurrencia, seguridad, resistencia,
-  mensajería o resiliencia.
+  mensajería, integridad o resiliencia.
 
 ---
 
@@ -40,7 +40,10 @@ perf/mariana/
     └── M01.json … M15.json   # métricas completas de k6
 ```
 
-Cómo se ejecutan: ver `perf/mariana/README.md` (Compose: `bash perf/mariana/run-all.sh`;
+Las de Andrés siguen la misma estructura en `perf/andres/` (A01…A15, `run-all.sh`, `comparar.py`
+y `resultados/` con su línea base `entrega3/`).
+
+Cómo se ejecutan: ver `perf/mariana/README.md` y `perf/andres/README.md` (Compose: `bash perf/mariana/run-all.sh`;
 Kubernetes: `bash perf/mariana/run-m02-k8s.sh`).
 
 ---
@@ -153,13 +156,87 @@ El HPA sube rápido ante la carga y baja de forma gradual para no oscilar, como 
 
 ---
 
-## 6. Resultados — Andrés Felipe Gálvez Carmona
+## 6. Optimizaciones aplicadas — Andrés Felipe Gálvez Carmona
 
-_Pendiente: resultados finales de A01–A15, optimización de A10 y comparación antes/después._
+| # | Optimización | Problema que resuelve | Dónde |
+| --- | --- | --- | --- |
+| 1 | Apache del gateway **sin conexiones persistentes** (`KeepAlive Off`) y con **20 procesos listos** desde el arranque | En la Entrega 3, A10 (ráfaga de 50 usuarios) tenía p95 de 4.6 s con mediana de 42 ms. Apache, por defecto, deja abierta la conexión de cada cliente 5 s después de responder y en el modo `prefork` ese proceso queda ocupado sin trabajar; además arranca con solo 5 procesos. Los usuarios que llegaban después esperaban ~4.5 s a que se liberara uno. | `api-gateway/docker/mpm_prefork.conf` |
+| 2 | **Dashboard con cálculo compartido** | Con la caché de precios vacía, 50 usuarios simultáneos hacían 50 recorridos completos del catálogo contra ms-products; con el volumen de productos acumulado superaban el tiempo máximo del gateway (10 s → 504). Ahora las peticiones simultáneas comparten un solo cálculo y cada precio se pide una sola vez. | `services/ms-returns-audit` (`DashboardService`, `ProductCatalog`) |
+| 3 | Rutas de Laravel precompiladas (`php artisan route:cache`) | Evita reconstruir la tabla de rutas del gateway en cada petición. | `api-gateway/Dockerfile` |
+| 4 | Memoria del gateway en Kubernetes a 768 Mi | Los procesos de Apache que quedan listos ocupan más memoria base. | `k8s/30-gateway-frontend.yaml` |
+
+Además, **A04** pasó de 100 usuarios fijos a una **prueba de estrés** por escalones de 50 a 200
+usuarios (el doble de la carga de la Entrega 3, por encima del uso real esperado de dos bodegas).
+
+**Hallazgo durante la medición.** La primera versión de la optimización (solo 20 procesos listos)
+**no** resolvió A10 en frío: dio 4.52 s, igual que antes. En la corrida completa sí pasó (1.5 s),
+pero solo porque el gateway venía "caliente" de las pruebas anteriores. La pista fue A01, con una
+petición de **5 000.6 ms exactos** (el tiempo de espera de KeepAlive), y A04 con 400 usuarios,
+donde ~70 peticiones quedaron 60 s sin respuesta porque cada usuario retenía un proceso. Al apagar
+KeepAlive se resolvió la causa real. Por eso A04, A10 y A14 se midieron de nuevo con la versión
+final; las otras 12 se midieron el mismo día con la configuración anterior del gateway.
 
 ---
 
-## 7. Conclusiones
+## 7. Resultados finales y comparación antes / después — Andrés (Docker Compose)
+
+Mismo entorno en las dos mediciones: Docker Compose, una réplica por servicio, **sin calentar el
+gateway** (a propósito, para medir A10 en frío). **Antes** = Entrega 3 (22/11/2026). **Después** =
+Entrega 4 (07/12/2026). Tiempos en milisegundos.
+
+| ID | Tipo | Escenario | p95 antes | p95 después | Cambio p95 | Req/s antes | Req/s después | Resultado antes | Resultado después |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A01 | Carga | Listado de productos (50 VUs) | 25.6 | 37.1 | ▲ 45 % | 47.2 | 46.9 | ✅ | ✅ |
+| A02 | Carga | Búsqueda de productos (50 VUs) | 23.7 | 27.9 | ▲ 18 % | 48.9 | 48.5 | ✅ | ✅ |
+| A03 | Concurrencia | SKU duplicado (20 VUs × 5 rondas) | 49.4 | 76.5 | ▲ 55 % | 336.9 | 232.6 | ✅ | ✅ |
+| A04 | Estrés | Detalle de producto: 100 VUs (antes) / 50 → 200 VUs (después) | 27.9 | 29.5 | ≈ | 93.4 | 97.3 | ✅ | ✅ |
+| A05 | Carga | Directorio de proveedores (50 VUs) | 24.0 | 34.6 | ▲ 44 % | 48.2 | 48.1 | ✅ | ✅ |
+| A06 | Carga | Creación de proveedores (20 VUs) | 29.8 | 28.9 | ≈ | 38.4 | 38.2 | ✅ | ✅ |
+| A07 | Carga | Crear órdenes con validación REST (30 VUs) | 46.2 | 45.7 | ≈ | 28.9 | 28.8 | ✅ | ✅ |
+| A08 | Carga | Aprobar órdenes (20 VUs) | 44.7 | 60.7 | ▲ 36 % | 35.2 | 34.8 | ✅ | ✅ |
+| A09 | Mensajería | Recepción hasta verse en stock (10 VUs) | 31.7 | 57.0 | ▲ 80 % | 5.0 | 4.9 | ✅ | ✅ |
+| A10 | Pico | Ráfaga de 100 recepciones (50 VUs) | 4 602.0 | **275.4** | **▼ 94 %** | 11.8 | **16.0** | ❌ | ✅ |
+| A11 | Carga | Kardex con filtros (50 VUs) | 31.9 | 35.9 | ▲ 13 % | 47.2 | 47.2 | ✅ | ✅ |
+| A12 | Integridad | Verificación de la cadena del Kardex | 782.7 | 2 716.9 | ▲ 247 % | 1.9 | 1.2 | ✅ | ✅ |
+| A13 | Carga | Devoluciones RESTOCK + DAMAGED (20 VUs) | 37.1 | 31.4 | ▼ 15 % | 37.8 | 37.2 | ✅ | ✅ |
+| A14 | Carga | Métricas del dashboard (50 VUs) | 82.3 | 180.3 | ▲ 119 % | 44.2 | 42.2 | ✅ | ✅ |
+| A15 | Resiliencia | Caída de ms-returns-audit | 27.8 | 27.8 | ≈ | 37.4 | 37.1 | ✅ | ✅ |
+
+Detalle completo (mediana, p99, errores, observaciones): `perf/andres/resultados/RESULTADOS.md`.
+
+### Análisis
+
+- **A10 pasa de "No cumple" a Cumple:** el p95 bajó de 4.6 s a **275 ms (−94 %)**, el p99 de 5.2 s
+  a 292 ms y el máximo a 294 ms, con el gateway en frío. La capacidad subió de 11.8 a 16 req/s y la
+  integridad se mantiene: stock final exactamente 100 y los eventos pendientes aplicados 1.1 s
+  después de la ráfaga.
+- **Estrés (A04):** de 50 a 200 usuarios el p95 se mantuvo entre 25 y 66 ms en todos los escalones,
+  con 0 % de errores y máximo de 608 ms: **no hay punto de quiebre** en el rango de uso esperado.
+  Con la configuración anterior del gateway, al llevarla a 400 usuarios aparecieron peticiones sin
+  respuesta (p99 de 28 s), que fueron la evidencia para apagar KeepAlive.
+- **A14 (dashboard):** en la primera corrida final falló con **2.35 % de errores** y p99 de 10 s
+  (la primera petición de cada uno de los 50 usuarios superaba el tiempo máximo del gateway). Con
+  el cálculo compartido: **0 % de errores**, p99 de 890 ms (en la Entrega 3 era 3.6 s) y máximo de
+  1 s. El p95 es mayor que en la Entrega 3 (180 vs. 82 ms) porque el dashboard recorre todos los
+  productos con saldo, y después de varias rondas de pruebas la base tiene muchos más productos que
+  en la Entrega 3; sigue muy por debajo del criterio (2 s).
+- **A12 (verificación del Kardex)** subió de 0.8 a 2.7 s de p95 por la misma razón: verificar la
+  cadena de hashes recorre **todos** los movimientos, y el Kardex acumuló decenas de miles de
+  movimientos de las pruebas. Cumple (criterio 5 s, 100 % de verificaciones íntegras), pero es el
+  punto que más crece con los datos: en producción convendría verificar por tramos desde el último
+  punto verificado.
+- **Las demás consultas y operaciones** (A01, A02, A05–A09, A11, A13) varían entre 5 y 30 ms sobre
+  tiempos de 25 a 60 ms, con la misma capacidad (req/s) y 0 % de errores; todas muy por debajo de
+  su criterio (1 a 2 s). Se atribuye al mayor volumen de datos y a la variación normal de la máquina
+  de pruebas. A09 mantiene la latencia de extremo a extremo compras → RabbitMQ → stock (p95 991 ms
+  vs. 979 ms, criterio 3 s).
+- **Concurrencia y resiliencia intactas:** A03 sigue con exactamente 5 creados y 95 rechazados; A13
+  reingresa 1 unidad por devolución; A15 no pierde movimientos del Kardex con ms-returns-audit
+  apagado (3 470 esperados, 3 470 encontrados).
+
+---
+
+## 8. Conclusiones
 
 - La optimización del login resolvió el único "No cumple" de Mariana en la Entrega 3: **M02 pasa
   de 5.5 s a 261 ms de p95** en el mismo entorno, sin cambiar el algoritmo ni bajar la seguridad.
@@ -168,5 +245,10 @@ _Pendiente: resultados finales de A01–A15, optimización de A10 y comparación
   vuelven al mínimo.
 - La consistencia del inventario (sin saldos negativos, transferencias atómicas, eventos
   idempotentes y recuperación tras la caída del broker) se mantiene en los resultados finales.
-- Punto a vigilar: los procesos de Apache del gateway, tanto en estrés extremo (M07) como en el
-  arranque en frío (M08 sin calentamiento). Es el mismo componente que optimiza Andrés en A10.
+- La optimización del gateway resolvió el único "No cumple" de Andrés en la Entrega 3: **A10 pasa
+  de 4.6 s a 275 ms de p95** en frío. Es el mismo componente que limitaba M07 (estrés extremo) y
+  M08 sin calentamiento en las pruebas de Mariana.
+- El dashboard ya no falla cuando muchos usuarios lo abren a la vez con la caché vacía (A14: de
+  2.35 % de errores a 0 %).
+- **Ambos integrantes cumplen las 15 pruebas** (30 de 30). Puntos a vigilar con el crecimiento de
+  los datos: la verificación completa del Kardex (A12) y el cálculo del dashboard (A14).
