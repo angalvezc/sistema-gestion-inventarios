@@ -1,0 +1,125 @@
+# ms-purchases: órdenes de compra y su ciclo de aprobación (RF09, RF10).
+# Valida por REST contra ms-products y ms-suppliers (PRODUCTS_URL y SUPPLIERS_URL del
+# ConfigMap) y publica purchase.received a RabbitMQ con el patrón Outbox. Con varias
+# réplicas, el outbox usa SKIP LOCKED: cada réplica publica eventos distintos.
+# Plantilla: 20-ms-inventory-stock.yaml (cambian nombre, puerto, Secret, BD y HPA).
+#
+#   bash k8s/build-images.sh ms-purchases
+#   kubectl apply -f k8s/20-ms-purchases.yaml
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-purchases
+  namespace: logitech
+  labels:
+    app: ms-purchases
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  selector:
+    app: ms-purchases
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-purchases
+  namespace: logitech
+  labels:
+    app: ms-purchases
+    app.kubernetes.io/component: microservice
+    app.kubernetes.io/part-of: logitech
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-purchases
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: ms-purchases
+        app.kubernetes.io/component: microservice
+        app.kubernetes.io/part-of: logitech
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000             # usuario "node" de la imagen oficial
+      containers:
+        - name: ms-purchases
+          image: logitech/ms-purchases:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8085
+          envFrom:
+            - configMapRef:
+                name: logitech-config     # DB_PORT, URLs de los servicios, WAREHOUSE_IDS, APP_TIMEZONE
+            - secretRef:
+                name: purchases-secrets     # DB_USER, DB_PASSWORD, RABBITMQ_URL
+          env:
+            - name: PORT
+              value: "8085"
+            - name: DB_HOST
+              value: db-purchases
+            - name: DB_NAME
+              value: db_purchases
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ms-purchases
+  namespace: logitech
+  labels:
+    app: ms-purchases
+    app.kubernetes.io/part-of: logitech
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ms-purchases
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

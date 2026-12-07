@@ -1,0 +1,367 @@
+# NetworkPolicies (Entrega 2, §4.2): aislamiento de red dentro del namespace "logitech".
+#
+#   kubectl apply -f k8s/40-network-policies.yaml
+#
+# REQUISITO: la red por defecto de minikube NO aplica NetworkPolicies (las acepta pero
+# no bloquea nada). El clúster debe crearse con Calico:
+#   minikube start --driver=docker --cpus=4 --memory=8192 --cni=calico
+#
+# Modelo: se NIEGA todo el tráfico entrante y se abre solo lo necesario.
+#   - cada base de datos, solo desde su microservicio (Database-per-Service, RNF02)
+#   - RabbitMQ, solo desde los servicios que publican o consumen eventos
+#   - los microservicios, solo desde el API Gateway (RNF05) y las llamadas REST reales
+#   - el gateway y el frontend, solo desde el Ingress
+#   - los pods de pruebas de carga (etiqueta role: perf) pueden llegar al gateway y a stock
+# Las sondas de salud (kubelet) y el DNS no se ven afectados. El tráfico de salida
+# no se restringe.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# db-auth: solo su microservicio (ms-auth-users)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-auth-solo-desde-ms-auth-users
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-auth
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-auth-users
+      ports:
+        - port: 5432
+---
+# db-products: solo su microservicio (ms-products)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-products-solo-desde-ms-products
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-products
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-products
+      ports:
+        - port: 5432
+---
+# db-stock: solo su microservicio (ms-inventory-stock)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-stock-solo-desde-ms-inventory-stock
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-stock
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-inventory-stock
+      ports:
+        - port: 5432
+---
+# db-suppliers: solo su microservicio (ms-suppliers)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-suppliers-solo-desde-ms-suppliers
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-suppliers
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-suppliers
+      ports:
+        - port: 5432
+---
+# db-purchases: solo su microservicio (ms-purchases)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-purchases-solo-desde-ms-purchases
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-purchases
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-purchases
+      ports:
+        - port: 5432
+---
+# db-audit: solo su microservicio (ms-returns-audit)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-audit-solo-desde-ms-returns-audit
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: db-audit
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-returns-audit
+      ports:
+        - port: 5432
+---
+# RabbitMQ (AMQP): solo los servicios que publican o consumen eventos
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq-solo-desde-productores-y-consumidores
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: rabbitmq
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ms-inventory-stock
+        - podSelector:
+            matchLabels:
+              app: ms-purchases
+        - podSelector:
+            matchLabels:
+              app: ms-returns-audit
+      ports:
+        - port: 5672
+---
+# ms-auth-users: solo desde el gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-auth-users-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-auth-users
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - port: 8081
+---
+# ms-products: gateway + validación REST de compras y precios/SKU de auditoría
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-products-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-products
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+        - podSelector:
+            matchLabels:
+              app: ms-purchases
+        - podSelector:
+            matchLabels:
+              app: ms-returns-audit
+      ports:
+        - port: 8082
+---
+# ms-suppliers: gateway + validación REST de compras
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-suppliers-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-suppliers
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+        - podSelector:
+            matchLabels:
+              app: ms-purchases
+      ports:
+        - port: 8084
+---
+# ms-inventory-stock: gateway + pods de pruebas de carga (M04, carga-hpa.js)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-inventory-stock-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-inventory-stock
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+        - podSelector:
+            matchLabels:
+              role: perf
+      ports:
+        - port: 8083
+---
+# ms-purchases: solo desde el gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-purchases-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-purchases
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - port: 8085
+---
+# ms-returns-audit: solo desde el gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ms-returns-audit-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: ms-returns-audit
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: api-gateway
+      ports:
+        - port: 8086
+---
+# API Gateway: desde el Ingress (nginx de minikube) y desde los pods de pruebas de carga
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-gateway-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: api-gateway
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              role: perf
+        # server.js del frontend también reenvía /api al gateway (acceso directo al Service)
+        - podSelector:
+            matchLabels:
+              app: frontend
+      ports:
+        - port: 8080
+---
+# Frontend: solo desde el Ingress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-acceso
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  podSelector:
+    matchLabels:
+      app: frontend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 3000
