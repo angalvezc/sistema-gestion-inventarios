@@ -16,6 +16,13 @@ const STAMPS = {
   ENTRY: { label: 'Entrada', tone: 'ok' },
   EXIT: { label: 'Salida', tone: 'navy' },
   TRANSFER: { label: 'Transferida', tone: 'carbon' },
+  // Tipos de registro del Kardex (ms-returns-audit)
+  TRANSFER_IN: { label: 'Transf. entra', tone: 'carbon' },
+  TRANSFER_OUT: { label: 'Transf. sale', tone: 'carbon' },
+  RETURN_IN: { label: 'Devolución', tone: 'ok' },
+  // Verificación de la cadena de hashes (RNF12)
+  CHAIN_OK: { label: 'Íntegro', tone: 'ok' },
+  CHAIN_BROKEN: { label: 'Alterado', tone: 'void' },
   // Usuarios
   ACTIVE: { label: 'Activo', tone: 'ok' },
   INACTIVE: { label: 'Inactivo', tone: 'mute' },

@@ -16,6 +16,8 @@ import ProductsPage from './modules/catalog/ProductsPage.jsx';
 import SuppliersPage from './modules/catalog/SuppliersPage.jsx';
 import OrdersPage from './modules/purchases/OrdersPage.jsx';
 import ReturnsPage from './modules/purchases/ReturnsPage.jsx';
+import KardexPage from './modules/audit/KardexPage.jsx';
+import DashboardPage from './modules/audit/DashboardPage.jsx';
 
 // Pantalla de cada módulo. Los que aún no existen muestran un aviso temporal;
 // cada integrante reemplaza aquí el suyo cuando lo construye.
@@ -29,6 +31,8 @@ const SCREENS = {
   proveedores: SuppliersPage,
   ordenes: OrdersPage,
   devoluciones: ReturnsPage,
+  kardex: KardexPage,
+  dashboard: DashboardPage,
 };
 
 export default function App() {
