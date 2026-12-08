@@ -26,7 +26,19 @@ done
 minikube status >/dev/null 2>&1 || { echo "ERROR: minikube no está encendido. Ejecuta: minikube start --cni=calico ..." >&2; exit 1; }
 [ -f docker/.env ] || { echo "ERROR: falta docker/.env (cp docker/.env.example docker/.env)" >&2; exit 1; }
 
-if ! kubectl get pods -n kube-system -l k8s-app=calico-node --no-headers 2>/dev/null | grep -q .; then
+# Calico corre como DaemonSet "calico-node". Según la versión de minikube queda en
+# kube-system o en calico-system (instalación con el operador de Tigera), así que
+# se busca en todos los namespaces. Justo después de "minikube start" puede tardar
+# unos segundos en aparecer: se reintenta hasta 30 s.
+calico_ok=false
+for _ in $(seq 1 15); do
+  if kubectl get daemonset -A --no-headers 2>/dev/null | awk '{print $2}' | grep -qx calico-node; then
+    calico_ok=true
+    break
+  fi
+  sleep 2
+done
+if [ "$calico_ok" = false ]; then
   echo "AVISO: no se detectó Calico. Las NetworkPolicies se aplicarán pero NO bloquearán tráfico."
   echo "       Para que funcionen: minikube delete && minikube start --driver=docker --cpus=4 --memory=8192 --cni=calico"
 fi
