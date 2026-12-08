@@ -3,6 +3,7 @@ import { changePassword } from '../api/client.js';
 import Coupon from '../components/Coupon.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import { useToast } from '../components/Toast.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/validation.js';
 import './login.css';
 
@@ -60,10 +61,8 @@ export default function ChangePasswordPage() {
             <label htmlFor="current-password" className="caps">
               Contraseña actual
             </label>
-            <input
+            <PasswordInput
               id="current-password"
-              className="input"
-              type="password"
               autoComplete="current-password"
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
@@ -75,10 +74,8 @@ export default function ChangePasswordPage() {
             <label htmlFor="new-password" className="caps">
               Contraseña nueva
             </label>
-            <input
+            <PasswordInput
               id="new-password"
-              className="input"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -89,10 +86,8 @@ export default function ChangePasswordPage() {
             <label htmlFor="confirm-password" className="caps">
               Repite la contraseña nueva
             </label>
-            <input
+            <PasswordInput
               id="confirm-password"
-              className="input"
-              type="password"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

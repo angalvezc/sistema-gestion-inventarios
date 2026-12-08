@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { resetPassword } from '../api/client.js';
+import PasswordInput from '../components/PasswordInput.jsx';
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/validation.js';
 import PasswordShell from './PasswordShell.jsx';
 
@@ -62,10 +63,8 @@ export default function ResetPasswordPage() {
             <label htmlFor="new-password" className="caps">
               Contraseña nueva
             </label>
-            <input
+            <PasswordInput
               id="new-password"
-              className="input"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -77,10 +76,8 @@ export default function ResetPasswordPage() {
             <label htmlFor="confirm-password" className="caps">
               Repite la contraseña
             </label>
-            <input
+            <PasswordInput
               id="confirm-password"
-              className="input"
-              type="password"
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
