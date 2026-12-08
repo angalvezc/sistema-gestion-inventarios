@@ -3,7 +3,7 @@ info:
   title: ms-suppliers API
   version: 1.1.0
   description: |
-    Directorio de proveedores de LogiTech, sus contactos y condiciones comerciales (RF08).
+    Directorio de proveedores de StockFlow, sus contactos y condiciones comerciales (RF08).
     Roles: los aplica el API Gateway según la tabla de la Entrega 2, §2.1
     (consultas: todos los roles; creación, edición y baja: ADMIN).
 servers:

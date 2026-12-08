@@ -1,7 +1,7 @@
 # ENTREGA 2: DISEÑO DE ARQUITECTURA
 
 **Asignatura:** Ingeniería de Software II
-**Proyecto:** Sistema de Gestión de Inventarios - LogiTech Solutions S.A.S.
+**Proyecto:** Sistema de Gestión de Inventarios - StockFlow Solutions S.A.S.
 **Equipo / Integrantes:** Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona
 **Entrega N.°:** 2
 
@@ -594,7 +594,7 @@ kubectl -n logitech get pods
 
 ## 5. Bitácora de Uso de Inteligencia Artificial (IA)
 
-| Proyecto | Sistema de Gestión de Inventarios - LogiTech Solutions S.A.S. |
+| Proyecto | Sistema de Gestión de Inventarios - StockFlow Solutions S.A.S. |
 | --- | --- |
 | Equipo / Integrantes | Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona |
 | Entrega N.° | 2 |
@@ -603,7 +603,7 @@ kubectl -n logitech get pods
 | Fecha | Integrante | Herramienta de IA | Tarea / Actividad Apoyada | Prompt Utilizado (Resumen) | Nivel de Intervención Humana | Resultado / Aprendizaje |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17/10/2026 | Andrés Felipe Gálvez Carmona | Gemini / Claude | Generación del esqueleto Mermaid para la arquitectura de microservicios e Ingress. | Genera un diagrama Mermaid flowchart TB que muestre el cliente React, Ingress, API Gateway, 6 microservicios con sus BD aisladas y RabbitMQ. | Alto | Se obtuvo la estructura inicial en Mermaid y se corrigió manualmente el enrutamiento de Service Discovery con CoreDNS y los nombres de los endpoints. |
-| 17/10/2026 | Andrés Felipe Gálvez Carmona | Gemini| Estructuración de especificaciones OpenAPI 3.0 para ms-auth-users y ms-products. | Crea el esquema OpenAPI 3.0 en YAML para los endpoints de login, validación de JWT y CRUD de productos con respuestas 200, 400 y 409. | Medio | Se validó la sintaxis en Swagger Editor y se agregaron los campos específicos del caso de estudio de LogiTech (SKU, código de barras). |
+| 17/10/2026 | Andrés Felipe Gálvez Carmona | Gemini| Estructuración de especificaciones OpenAPI 3.0 para ms-auth-users y ms-products. | Crea el esquema OpenAPI 3.0 en YAML para los endpoints de login, validación de JWT y CRUD de productos con respuestas 200, 400 y 409. | Medio | Se validó la sintaxis en Swagger Editor y se agregaron los campos específicos del caso de estudio de StockFlow (SKU, código de barras). |
 | 18/10/2026 | Mariana Duque Giraldo | Claude | Generación de diagramas de secuencia Mermaid para flujos transaccionales (Recepción de OC y Transferencias). | Diseña dos diagramas de secuencia en Mermaid para ilustrar: 1) la recepción de órdenes de compra con publicación de eventos en RabbitMQ y 2) la transferencia de stock entre Bodega A y B. | Medio | Se generaron los flujos visuales en Mermaid (secciones 1.3 y 1.4) para representar la comunicación síncrona/asíncrona entre el Gateway, microservicios, broker y base de datos. |
 | 19/10/2026 | Mariana Duque Giraldo| Claude | Estructuración de diagramas Entidad-Relación en Mermaid para la persistencia independiente (Database-per-Service). | Diseña los diagramas ERD en syntax Mermaid erDiagram para las 6 bases de datos independientes (db_auth, db_products, db_stock, db_suppliers, db_purchases, db_audit) usando referencias lógicas sin llaves foráneas físicas entre servicios. | Alto | Se obtuvieron los modelos de datos de la Sección 3, asegurando la aplicación estricta del patrón Database-per-Service (RNF02), el patrón Outbox para RabbitMQ y el esquema inmutable Append-Only del Kardex (RNF12). |
 | 20/10/2026 | Mariana Duque Giraldo | Claude | Diseño de triggers de base de datos PostgreSQL para garantizar la inalterabilidad Append-Only del Kardex. | Escribe un script SQL en PostgreSQL con triggers que impidan UPDATE y DELETE en la tabla kardex_entry para cumplir con un RNF de auditoría inmutable. | Alto | Se implementó el trigger en db_audit y la función plpgsql, añadiendo además la restricción REVOKE a nivel de permisos de usuario de BD. |

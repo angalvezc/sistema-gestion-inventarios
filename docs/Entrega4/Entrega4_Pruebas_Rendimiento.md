@@ -1,7 +1,7 @@
 # ENTREGA 4: RESULTADOS FINALES DE RENDIMIENTO
 
 **Asignatura:** Ingeniería de Software II
-**Proyecto:** Sistema de Gestión de Inventarios - LogiTech Solutions S.A.S.
+**Proyecto:** Sistema de Gestión de Inventarios - StockFlow Solutions S.A.S.
 **Equipo / Integrantes:** Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona
 **Entrega N.°:** 4
 

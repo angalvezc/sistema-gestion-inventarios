@@ -1,11 +1,11 @@
-# Sistema de Gestión de Inventarios — LogiTech Solutions S.A.S.
+# Sistema de Gestión de Inventarios — StockFlow Solutions S.A.S.
 
 Sistema de gestión de inventarios basado en **arquitectura de microservicios**, desarrollado como
 proyecto de aula de **Ingeniería de Software II** (Universidad Nacional de Colombia).
 
 **Integrantes:** Mariana Duque Giraldo - Andrés Felipe Gálvez Carmona
 
-LogiTech Solutions S.A.S. es un distribuidor de insumos tecnológicos con dos bodegas
+StockFlow Solutions S.A.S. es un distribuidor de insumos tecnológicos con dos bodegas
 (**BOD-A Manizales** y **BOD-B Medellín**). El sistema reemplaza el control manual del inventario
 con stock en tiempo real por bodega, ciclo de compras trazable, devoluciones y un Kardex que no se
 puede alterar.
@@ -219,7 +219,7 @@ Eliminar todo: `kubectl delete namespace logitech` (o `minikube delete` para bor
 ### 3.5 Primer ingreso
 
 El administrador inicial se crea en el primer arranque con `ADMIN_EMAIL` y `ADMIN_PASSWORD` de
-`docker/.env` (por defecto `admin@logitech.com` / `cambiar_admin123`). Desde el módulo
+`docker/.env` (por defecto `admin@stockflow.com` / `cambiar_admin123`). Desde el módulo
 **Usuarios** se crean los bodegueros y auditores.
 
 **Recuperación de contraseña:** el sistema no tiene servidor de correo, así que el enlace de

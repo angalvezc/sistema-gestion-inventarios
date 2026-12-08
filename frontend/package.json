@@ -2,7 +2,7 @@
   "name": "logitech-frontend",
   "private": true,
   "version": "1.0.0",
-  "description": "Frontend React (SPA) de LogiTech Inventarios. Solo se comunica con el API Gateway.",
+  "description": "Frontend React (SPA) de StockFlow Inventarios. Solo se comunica con el API Gateway.",
   "type": "module",
   "scripts": {
     "dev": "vite",

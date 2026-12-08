@@ -1,4 +1,4 @@
-// Marca de LogiTech: un cupón con su talón troquelado y las iniciales en carbón.
+// Marca de StockFlow: un cupón con su talón troquelado y las iniciales en carbón.
 export default function BrandMark({ size = 40, inverted = false }) {
   const paper = inverted ? '#1b2a4a' : '#ffffff';
   const ink = inverted ? '#ffffff' : '#1b2a4a';
@@ -19,7 +19,7 @@ export default function BrandMark({ size = 40, inverted = false }) {
         letterSpacing="0.5"
         fill="#5b3e8c"
       >
-        LT
+        SF
       </text>
     </svg>
   );

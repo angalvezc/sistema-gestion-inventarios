@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Despliegue completo de LogiTech Inventarios en Kubernetes (minikube) con un solo
+# Despliegue completo de StockFlow Inventarios en Kubernetes (minikube) con un solo
 # comando (RNF14). Aplica los manifiestos en orden y espera a que cada capa esté lista.
 #
 # Uso (desde la raíz del repositorio):

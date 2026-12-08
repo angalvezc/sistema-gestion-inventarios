@@ -53,7 +53,7 @@ export default function AppLayout() {
         <div className="rail-brand">
           <BrandMark />
           <div>
-            <strong>LogiTech</strong>
+            <strong>StockFlow</strong>
             <span>Inventarios</span>
           </div>
           <button type="button" className="rail-close" onClick={() => setOpen(false)} aria-label="Cerrar menú">
@@ -80,7 +80,7 @@ export default function AppLayout() {
         </nav>
 
         <div className="rail-foot">
-          <span className="caps">LogiTech Solutions S.A.S.</span>
+          <span className="caps">StockFlow Solutions S.A.S.</span>
           <span>Manizales · Medellín</span>
         </div>
       </aside>

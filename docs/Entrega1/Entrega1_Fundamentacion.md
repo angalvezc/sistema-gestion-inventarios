@@ -2,7 +2,9 @@
 **Asignatura:** Ingeniería de Software II  
 **Proyecto:** Sistema de Gestión de Inventarios basado en Arquitectura de Microservicios  
 **Estudiante(s):** Mariana Duque Giraldo - Andrés Felipe Gálvez Carmona
-**Empresa Caso de Estudio:** LogiTech Solutions S.A.S.
+**Empresa Caso de Estudio:** StockFlow Solutions S.A.S.
+
+> **Nota sobre el nombre de la empresa:** en las primeras entregas del proyecto la empresa del caso de estudio se llamó *LogiTech Solutions S.A.S.*. Ese nombre se usó únicamente con fines académicos; como coincide con el de una compañía real, en la Entrega 4 se cambió a *StockFlow Solutions S.A.S.*. La empresa del caso de estudio es ficticia.
 **Periodo cubierto:** 19/09/2026 - 28/09/2026  
 
 ---
@@ -78,7 +80,7 @@
 
 ## 2. Bitácora de Uso de Inteligencia Artificial (IA)
 
-| Proyecto | Sistema de Gestión de Inventarios – LogiTech Solutions S.A.S. |
+| Proyecto | Sistema de Gestión de Inventarios – StockFlow Solutions S.A.S. |
 | :--- | :--- |
 | **Equipo / Integrantes** | Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona |
 | **Entrega N.°** | 1 |
@@ -90,8 +92,8 @@
 | 19/09/2026 | Mariana Duque Giraldo | NotebookLM | Extracción, análisis comparativo y sintetización técnica de Odoo, Zoho y Alegra. | *Actúa como arquitecto de software... Extrae y analiza la información técnica de Odoo, Zoho y Alegra. Genera un análisis técnico que identifique sus cuellos de botella para fundamentar la solución en microservicios.* | **Medio** | Se obtuvo una síntesis técnica comparativa que respalda documentalmente la decisión de migrar del modelo monolítico y SaaS hacia una arquitectura propia en microservicios, API Gateway y Kubernetes para la Entrega 1. |
 | 19/09/2026 | Andrés Felipe Gálvez Carmona | Gemini | Definición de criterios técnicos y reestructuración de la matriz comparativa de sistemas de inventario. | *Con base en lo investigado de los 3 sistemas (Odoo, Zoho, Alegra), identifica y dame criterios técnicos para hacer la comparativa.* | **Medio** | Se establecieron 10 criterios de evaluación técnica y se ajustó el lenguaje de la tabla comparativa, facilitando la defensa de la arquitectura de microservicios propia frente a soluciones monolíticas y SaaS. |
 | 20/09/2026 | Andrés Felipe Gálvez Carmona | Gemini | Formateo y estructuración de la documentación técnica y bitácora en sintaxis Markdown (.md). | *Necesito pasar todo al .md* | **Bajo** | Se convirtió todo el contenido redactado, cuadros comparativos y bibliografía APA 7 al formato estándar de Markdown para su integración directa en el archivo `Entrega1_Fundamentacion.md` del repositorio. |
-| 20/09/2026 | Andrés Felipe Gálvez Carmona | NotebookLM | Auditoría y validación de cumplimiento de la Entrega 1 frente al documento guía `Proyecto_ISW2`. | *Evalúa si la Entrega 1 de LogiTech Solutions cumple con todos los requerimientos de la guía Proyecto_ISW2, identifica vacíos o faltantes y dame recomendaciones para asegurar la mejor nota.* | **Medio** | Se realizó una revisión integral del documento contra la guía del docente, verificando el cumplimiento de las Secciones 1 a 5 y detectando puntos clave a reforzar antes de la entrega definitiva. |
-| 24/09/2026 | Mariana Duque Giraldo | Gemini / NotebookLM | Auditoría y evaluación de coherencia de requerimientos funcionales y no funcionales frente a la guía del proyecto. | Evalúa los requerimientos funcionales y no funcionales respecto a las pautas de Proyecto_ISW2 y verifica su coherencia técnica con el caso de estudio de LogiTech Solutions S.A.S. | Medio | Se validó la alineación de los RF y RNF con la rúbrica del curso, confirmando la consistencia técnica entre el alcance del caso de estudio, el modelo de 2 bodegas y la arquitectura de microservicios. |
+| 20/09/2026 | Andrés Felipe Gálvez Carmona | NotebookLM | Auditoría y validación de cumplimiento de la Entrega 1 frente al documento guía `Proyecto_ISW2`. | *Evalúa si la Entrega 1 de StockFlow Solutions cumple con todos los requerimientos de la guía Proyecto_ISW2, identifica vacíos o faltantes y dame recomendaciones para asegurar la mejor nota.* | **Medio** | Se realizó una revisión integral del documento contra la guía del docente, verificando el cumplimiento de las Secciones 1 a 5 y detectando puntos clave a reforzar antes de la entrega definitiva. |
+| 24/09/2026 | Mariana Duque Giraldo | Gemini / NotebookLM | Auditoría y evaluación de coherencia de requerimientos funcionales y no funcionales frente a la guía del proyecto. | Evalúa los requerimientos funcionales y no funcionales respecto a las pautas de Proyecto_ISW2 y verifica su coherencia técnica con el caso de estudio de StockFlow Solutions S.A.S. | Medio | Se validó la alineación de los RF y RNF con la rúbrica del curso, confirmando la consistencia técnica entre el alcance del caso de estudio, el modelo de 2 bodegas y la arquitectura de microservicios. |
 
 ---
 

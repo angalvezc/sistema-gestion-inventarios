@@ -55,5 +55,5 @@ for service in "${SERVICES[@]}"; do
 done
 
 echo ""
-echo ">> Imágenes de LogiTech disponibles en minikube:"
+echo ">> Imágenes de StockFlow disponibles en minikube:"
 minikube image ls | grep 'logitech/' | sort | sed 's/^/  /'

@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
               type="email"
               autoComplete="username"
               inputMode="email"
-              placeholder="nombre@logitech.com.co"
+              placeholder="nombre@stockflow.com.co"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

@@ -1,6 +1,6 @@
 ## Bitácora de Uso de Inteligencia Artificial (IA)
 
-| Proyecto | Sistema de Gestión de Inventarios - LogiTech Solutions S.A.S. |
+| Proyecto | Sistema de Gestión de Inventarios - StockFlow Solutions S.A.S. |
 | --- | --- |
 | Equipo / Integrantes | Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona |
 | Entrega N.° | 3 |

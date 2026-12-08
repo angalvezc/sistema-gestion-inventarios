@@ -162,7 +162,7 @@ paths:
         - bearerAuth: []
       responses:
         '200':
-          description: Las 2 bodegas de LogiTech
+          description: Las 2 bodegas de StockFlow
           content:
             application/json:
               schema:

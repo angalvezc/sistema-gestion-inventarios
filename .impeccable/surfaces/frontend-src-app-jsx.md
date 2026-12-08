@@ -5,7 +5,7 @@ primary_target: "frontend/src/App.jsx"
 related_targets: []
 ---
 
-# Frontend app shell (LogiTech Inventarios)
+# Frontend app shell (StockFlow Inventarios)
 
 Scope: React SPA shell (login, navigation by role, top bar, home, 403/404) that every module screen inherits. Mode: Operate.
 Audience: admins, warehouse operators (tablet in warehouse) and auditors. Task: reach the module for their job, see stock and pending orders at a glance.
