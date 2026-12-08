@@ -1,4 +1,4 @@
-# Sistema de Gestión de Inventarios — LogiTech Solutions S.A.S.
+# Sistema de Gestión de Inventarios — LogiTec Solutions S.A.S.
 
 Sistema de gestión de inventarios basado en **arquitectura de microservicios**, desarrollado como
 proyecto de aula de **Ingeniería de Software II** (Universidad Nacional de Colombia).
