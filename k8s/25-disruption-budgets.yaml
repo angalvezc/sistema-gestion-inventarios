@@ -1,0 +1,117 @@
+# PodDisruptionBudgets: alta disponibilidad durante mantenimientos (RNF04).
+#
+#   kubectl apply -f k8s/25-disruption-budgets.yaml
+#   kubectl -n logitech get pdb
+#
+# Un PDB le dice a Kubernetes cuántas réplicas deben seguir vivas cuando se
+# sacan pods a propósito (por ejemplo "kubectl drain" de un nodo para
+# actualizarlo). Con minAvailable: 1, Kubernetes nunca apaga a la vez todas las
+# réplicas de un componente: el sistema sigue respondiendo.
+#
+# No aplica a las caídas involuntarias (un pod que falla): de eso se encargan
+# las réplicas del Deployment y las sondas de salud.
+# Las bases de datos y RabbitMQ tienen una sola réplica, así que no llevan PDB
+# (con minAvailable: 1 bloquearían cualquier drain del nodo).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-gateway
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: frontend
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-auth-users
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-auth-users
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-inventory-stock
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-inventory-stock
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-products
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-products
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-suppliers
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-suppliers
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-purchases
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-purchases
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ms-returns-audit
+  namespace: logitech
+  labels:
+    app.kubernetes.io/part-of: logitech
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ms-returns-audit

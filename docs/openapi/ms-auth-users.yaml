@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-auth-users API
-  version: 1.1.0
+  version: 1.2.0
   description: Servicio de autenticación, emisión de JWT y gestión de usuarios (RF01, RNF07).
 servers:
   - url: /api/v1
@@ -62,6 +62,76 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenClaims'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/forgot-password:
+    post:
+      summary: Solicitar enlace de recuperación de contraseña (público)
+      description: >-
+        Genera un enlace de un solo uso que vence en 15 minutos (PASSWORD_RESET_TTL).
+        Como el proyecto no tiene servidor de correo, el enlace se escribe en el log de
+        ms-auth-users. Responde lo mismo exista o no el correo, para no revelar qué
+        correos están registrados.
+      tags: [Autenticación]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '202':
+          description: Solicitud recibida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /auth/reset-password:
+    post:
+      summary: Restablecer la contraseña con el token del enlace (público)
+      description: El token sirve una sola vez. Al cambiar la contraseña se cierran todas las sesiones del usuario.
+      tags: [Autenticación]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          description: Contraseña restablecida
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/change-password:
+    post:
+      summary: Cambiar la contraseña con sesión iniciada (cualquier rol)
+      description: >-
+        Verifica la contraseña actual, guarda la nueva, cierra las demás sesiones del
+        usuario y devuelve tokens nuevos para la sesión actual.
+      tags: [Autenticación]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Contraseña cambiada; tokens nuevos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /users:
@@ -223,6 +293,23 @@ components:
       properties:
         refreshToken:
           type: string
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { type: string, description: Token del enlace de recuperación }
+        newPassword: { type: string, minLength: 8 }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 8 }
     TokenResponse:
       type: object
       properties:

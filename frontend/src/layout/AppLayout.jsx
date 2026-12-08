@@ -101,6 +101,10 @@ export default function AppLayout() {
               <strong>{user?.fullName}</strong>
               <span className="role-tag caps">{ROLE_LABELS[role] || role}</span>
             </div>
+            <NavLink to="/cambiar-contrasena" className="topbar-logout topbar-password" title="Cambiar contraseña">
+              <Icon name="lock" size={18} />
+              <span>Contraseña</span>
+            </NavLink>
             <button type="button" className="topbar-logout" onClick={logout}>
               <Icon name="logout" size={18} />
               <span>Salir</span>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Coupon from '../components/Coupon.jsx';
 import Stamp from '../components/Stamp.jsx';
@@ -112,6 +112,10 @@ export default function LoginPage() {
                 required
               />
             </div>
+
+            <Link to="/recuperar-contrasena" className="text-link login-forgot">
+              ¿Olvidaste tu contraseña?
+            </Link>
 
             {error && (
               <p className="login-error" role="alert">

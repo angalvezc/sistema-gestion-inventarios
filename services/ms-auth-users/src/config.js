@@ -24,6 +24,12 @@ function loadConfig() {
       accessTtl: Number(process.env.JWT_ACCESS_TTL || 900), // 15 minutos
       refreshTtl: Number(process.env.JWT_REFRESH_TTL || 604800), // 7 días
     },
+    // Recuperación de contraseña: vigencia del enlace y dirección del frontend
+    // con la que se arma el enlace que queda en el log.
+    passwordReset: {
+      ttl: Number(process.env.PASSWORD_RESET_TTL || 900), // 15 minutos
+      frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+    },
     // Usuario administrador inicial: solo se crea si la tabla de usuarios está vacía.
     admin: {
       email: process.env.ADMIN_EMAIL,

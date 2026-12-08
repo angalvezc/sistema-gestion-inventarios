@@ -47,3 +47,8 @@ data:
   RATE_LIMIT_MAX: "600"             # peticiones por IP cada minuto
 
   NODE_ENV: "production"
+
+  # ms-auth-users: dirección del frontend con la que arma el enlace de recuperación
+  # de contraseña (queda en su log). deploy.sh la reemplaza por http://<minikube ip>.
+  FRONTEND_URL: "http://localhost"
+  PASSWORD_RESET_TTL: "900"         # segundos de vigencia del enlace (15 minutos)

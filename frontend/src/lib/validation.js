@@ -36,3 +36,15 @@ export function apiProblems(err) {
   if (Array.isArray(err?.details) && err.details.length) return err.details.map(String);
   return [err?.message || 'No se pudo guardar.'];
 }
+
+// ms-auth-users (domain/user.js): mínimo de caracteres de una contraseña.
+export const MIN_PASSWORD_LENGTH = 8;
+
+// Devuelve null si la contraseña nueva y su confirmación sirven, o el mensaje del problema.
+export function passwordProblem(password, confirm) {
+  if (String(password || '').length < MIN_PASSWORD_LENGTH) {
+    return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
+  }
+  if (password !== confirm) return 'Las dos contraseñas no coinciden.';
+  return null;
+}

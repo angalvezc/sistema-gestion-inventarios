@@ -36,6 +36,17 @@ class JwtTokenService {
   hashRefreshToken(token) {
     return crypto.createHash('sha256').update(String(token)).digest('hex');
   }
+
+  // Token de un solo uso para recuperar la contraseña: aleatorio, y en la BD
+  // solo queda su SHA-256 (mismo criterio que el refresh token).
+  generateResetToken(ttlSeconds) {
+    const token = crypto.randomBytes(32).toString('hex');
+    return {
+      token,
+      hash: this.hashRefreshToken(token),
+      expiresAt: new Date(Date.now() + ttlSeconds * 1000),
+    };
+  }
 }
 
 module.exports = { JwtTokenService };

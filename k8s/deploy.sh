@@ -44,6 +44,9 @@ fi
 # ---------- 2. Namespace, configuración y Secrets ----------
 step "Namespace, ConfigMap y Secrets"
 kubectl apply -f k8s/00-namespace-config.yaml
+# El enlace de recuperación de contraseña debe apuntar a la IP real del Ingress.
+kc patch configmap logitech-config --type merge \
+  -p "{\"data\":{\"FRONTEND_URL\":\"http://$(minikube ip)\"}}" >/dev/null
 bash k8s/create-secrets.sh
 
 # ---------- 3. Capa de datos ----------
@@ -68,7 +71,11 @@ kubectl apply -f k8s/30-gateway-frontend.yaml
 kc rollout status deployment/api-gateway --timeout=300s
 kc rollout status deployment/frontend --timeout=300s
 
-# ---------- 6. Aislamiento de red ----------
+# ---------- 6. Disponibilidad durante mantenimientos ----------
+step "PodDisruptionBudgets"
+kubectl apply -f k8s/25-disruption-budgets.yaml
+
+# ---------- 7. Aislamiento de red ----------
 step "NetworkPolicies"
 kubectl apply -f k8s/40-network-policies.yaml
 
@@ -78,5 +85,9 @@ kc get pods -o wide
 echo ""
 kc get hpa
 echo ""
+kc get pdb
+echo ""
 echo "Aplicación: http://$(minikube ip)/"
+echo "Logs de un servicio (todas sus réplicas): bash k8s/logs.sh ms-auth-users"
+echo "Guion de la demo: bash k8s/demo.sh"
 echo "Consola de RabbitMQ: kubectl -n $NS port-forward svc/rabbitmq 15672:15672  ->  http://localhost:15672"

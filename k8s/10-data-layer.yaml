@@ -602,7 +602,7 @@ spec:
     spec:
       containers:
         - name: rabbitmq
-          image: rabbitmq:3-management
+          image: rabbitmq:3.13-management   # versión fija: "3-management" puede cambiar entre despliegues
           ports:
             - name: amqp
               containerPort: 5672

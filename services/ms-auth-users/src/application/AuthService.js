@@ -1,15 +1,27 @@
-// Casos de uso de autenticación: login, refresh y validación de token (RF01, RNF07).
+// Casos de uso de autenticación: login, refresh, validación de token,
+// recuperación y cambio de contraseña (RF01, RNF07).
 // Recibe sus dependencias (puertos) por constructor: no sabe si detrás hay
 // PostgreSQL, bcrypt o JWT. Eso es lo que hace "hexagonal" a este servicio (RNF11).
 const { ValidationError, UnauthorizedError } = require('../domain/errors');
-const { normalizeEmail, toPublicUser } = require('../domain/user');
+const { normalizeEmail, toPublicUser, assertValidNewPassword } = require('../domain/user');
 
 class AuthService {
-  constructor({ userRepository, refreshTokenRepository, passwordHasher, tokenService }) {
+  constructor({
+    userRepository,
+    refreshTokenRepository,
+    passwordResetRepository,
+    passwordHasher,
+    tokenService,
+    resetNotifier,
+    resetTtl = 900,
+  }) {
     this.users = userRepository;
     this.refreshTokens = refreshTokenRepository;
+    this.resets = passwordResetRepository;
     this.hasher = passwordHasher;
     this.tokens = tokenService;
+    this.notifier = resetNotifier;
+    this.resetTtl = resetTtl;
   }
 
   async login({ email, password } = {}) {
@@ -50,6 +62,58 @@ class AuthService {
     } catch {
       throw new UnauthorizedError('Token inválido o expirado');
     }
+  }
+
+  // Paso 1 de la recuperación: genera un enlace de un solo uso.
+  // No devuelve nada: la respuesta es la misma exista o no el correo, para no
+  // revelarle a un atacante qué correos están registrados.
+  async requestPasswordReset({ email } = {}) {
+    if (!email) throw new ValidationError('email es obligatorio');
+    const user = await this.users.findByEmail(normalizeEmail(email));
+    if (!user || !user.active) return;
+
+    await this.resets.invalidateAllForUser(user.id);
+    const reset = this.tokens.generateResetToken(this.resetTtl);
+    await this.resets.save({ userId: user.id, tokenHash: reset.hash, expiresAt: reset.expiresAt });
+    await this.notifier.send({ email: user.email, token: reset.token, expiresAt: reset.expiresAt });
+  }
+
+  // Paso 2 de la recuperación: con el token del enlace se fija la contraseña nueva.
+  async resetPassword({ token, newPassword } = {}) {
+    if (!token) throw new ValidationError('token es obligatorio');
+    assertValidNewPassword(newPassword);
+
+    const consumed = await this.resets.consume(this.tokens.hashRefreshToken(token));
+    if (!consumed) throw new UnauthorizedError('El enlace de recuperación no es válido o ya venció');
+
+    const user = await this.users.findById(consumed.userId);
+    if (!user || !user.active) throw new UnauthorizedError('Usuario inactivo');
+
+    await this.users.update(user.id, { passwordHash: await this.hasher.hash(newPassword) });
+    // Quien tenía la contraseña anterior pierde las sesiones abiertas.
+    await this.refreshTokens.revokeAllForUser(user.id);
+  }
+
+  // Cambio de contraseña con sesión iniciada. userId lo pone el API Gateway
+  // (X-User-Id) después de validar el JWT.
+  async changePassword(userId, { currentPassword, newPassword } = {}) {
+    if (!userId) throw new UnauthorizedError('No autenticado');
+    if (!currentPassword) throw new ValidationError('currentPassword es obligatorio');
+    assertValidNewPassword(newPassword);
+
+    const user = await this.users.findById(userId);
+    if (!user || !user.active) throw new UnauthorizedError('Usuario inactivo');
+    if (!(await this.hasher.compare(currentPassword, user.passwordHash))) {
+      throw new ValidationError('La contraseña actual no es correcta', ['currentPassword: no coincide']);
+    }
+    if (currentPassword === newPassword) {
+      throw new ValidationError('La contraseña nueva debe ser distinta de la actual', ['newPassword: igual a la actual']);
+    }
+
+    await this.users.update(user.id, { passwordHash: await this.hasher.hash(newPassword) });
+    // Se cierran las demás sesiones y se entregan tokens nuevos para esta.
+    await this.refreshTokens.revokeAllForUser(user.id);
+    return this.#issueTokens(user);
   }
 
   async #issueTokens(user) {
