@@ -216,7 +216,73 @@ Detalle de cada capa (Secrets, volúmenes, HPA, NetworkPolicies, PDB): [k8s/READ
 
 Eliminar todo: `kubectl delete namespace logitech` (o `minikube delete` para borrar el clúster).
 
-### 3.5 Primer ingreso
+### 3.5 Secuencia de despliegue y demo en Ubuntu (4 pasos)
+
+Orden recomendado para dejar el sistema listo antes de la sustentación, desde la raíz del repositorio.
+
+**Paso 1. Traer los cambios y levantar el clúster**
+
+```bash
+cd ~/Escritorio/"Proyecto Software II"/sistema-gestion-inventarios
+git pull
+```
+
+Si el clúster es nuevo o se borró con `minikube delete`:
+
+```bash
+minikube start --driver=docker --cpus=4 --memory=8192 --cni=calico
+bash k8s/deploy.sh --build
+```
+
+Si el clúster ya existía (creado con Calico), basta con encenderlo y actualizar las imágenes que
+cambiaron, por ejemplo el gateway y el frontend:
+
+```bash
+minikube start
+bash k8s/build-images.sh api-gateway frontend
+kubectl -n logitech rollout restart deployment/api-gateway deployment/frontend
+```
+
+> Con un `minikube start` sin `--cni=calico` en un clúster nuevo, las NetworkPolicies no bloquean
+> nada. Si hay dudas de qué servicios cambiaron, se construyen todas las imágenes con
+> `bash k8s/build-images.sh` y se reinicia todo con `kubectl -n logitech rollout restart deployment`.
+
+**Paso 2. Esperar a que todo esté listo**
+
+```bash
+kubectl -n logitech delete pod carga-hpa --ignore-not-found   # pod de carga de un ensayo anterior
+kubectl -n logitech rollout status deployment/api-gateway --timeout=300s
+kubectl -n logitech rollout status deployment/frontend --timeout=300s
+kubectl -n logitech get pods,ingress
+kubectl -n logitech get hpa
+```
+
+Todos los pods deben estar `Running` con READY `1/1`.
+
+**Paso 3. Cargar los datos y dejar lista la imagen de la prueba de carga**
+
+```bash
+bash scripts/seed.sh --k8s              # llena las bases de datos y el Kardex a través del gateway
+minikube image pull grafana/k6:0.54.0   # la usa el paso 3 de demo.sh; así no se descarga en vivo
+```
+
+**Paso 4. Frente al profesor o jurado**
+
+```bash
+echo "http://$(minikube ip)/"   # abrir en el navegador: la aplicación ya poblada
+bash k8s/demo.sh                # guion interactivo de la demo de Kubernetes
+```
+
+En otra terminal, para ver el autoescalado mientras corre la demo:
+
+```bash
+kubectl -n logitech get hpa -w
+```
+
+> Si Docker o minikube se quedan sin espacio en disco, se libera con `docker system prune`
+> (borra contenedores detenidos e imágenes sin uso del Docker local).
+
+### 3.6 Primer ingreso
 
 El administrador inicial se crea en el primer arranque con `ADMIN_EMAIL` y `ADMIN_PASSWORD` de
 `docker/.env` (por defecto `admin@stockflow.com` / `cambiar_admin123`). Desde el módulo
