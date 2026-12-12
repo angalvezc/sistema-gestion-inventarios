@@ -37,7 +37,10 @@ COPY --from=vendor --chown=www-data:www-data /app /var/www/html
 # Entrega 4: las rutas de Laravel quedan precompiladas en bootstrap/cache, así no se
 # leen y registran en cada petición. (No se usa config:cache: congelaría la
 # configuración del momento de construir y dejarían de servir las variables de entorno.)
-RUN php artisan route:cache && chown -R www-data:www-data bootstrap/cache
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && chmod -R ug+rwX storage bootstrap/cache \
+    && php artisan route:cache \
+    && chown -R www-data:www-data storage bootstrap/cache
 
 # Seguridad: Apache corre con el usuario www-data, sin privilegios de root.
 USER www-data
