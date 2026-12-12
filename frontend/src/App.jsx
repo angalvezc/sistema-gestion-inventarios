@@ -5,6 +5,9 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx';
 import { MODULES } from './auth/permissions.js';
 import AppLayout from './layout/AppLayout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ModulePlaceholder from './pages/ModulePlaceholder.jsx';
@@ -42,6 +45,8 @@ export default function App() {
         <ToastProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
+          <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
           <Route
             element={
               <ProtectedRoute>
@@ -59,6 +64,8 @@ export default function App() {
                 />
               );
             })}
+            {/* Cualquier usuario con sesión puede cambiar su contraseña. */}
+            <Route path="/cambiar-contrasena" element={<ChangePasswordPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

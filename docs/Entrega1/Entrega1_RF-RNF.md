@@ -4,7 +4,7 @@
 
 - RF01 (Autenticación y RBAC): El sistema debe autenticar usuarios desde el cliente en React mediante credenciales únicas y controlar accesos según roles (Administrador, Operario de Bodega, Auditor) vía ms-auth-users.
 - RF02 (Gestión de Productos): El sistema debe permitir administrar el catálogo de insumos tecnológicos asociados a SKU y códigos de barras únicos vía ms-products.
-- RF03 (Control de Existencias Multi-bodega): El sistema debe mantener el saldo actualizado de existencias físicas distribuidas en las dos (2) bodegas de LogiTech Solutions S.A.S. vía ms-inventory-stock.
+- RF03 (Control de Existencias Multi-bodega): El sistema debe mantener el saldo actualizado de existencias físicas distribuidas en las dos (2) bodegas de StockFlow Solutions S.A.S. vía ms-inventory-stock.
 - RF04 (Entradas y Salidas de Stock): El sistema debe registrar incrementos y decrementos de existencias, impidiendo saldos negativos en bodega vía ms-inventory-stock.
 - RF05 (Transferencias entre Bodegas): El sistema debe permitir el traslado de mercancía entre las dos bodegas (Bodega A y Bodega B) de forma consistente vía ms-inventory-stock.
 - RF06 (Alertas de Stock Bajo): El sistema debe notificar en la interfaz en React cuando las existencias de un producto caigan por debajo del umbral mínimo configurado vía ms-inventory-stock.

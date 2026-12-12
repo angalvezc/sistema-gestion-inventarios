@@ -1,4 +1,4 @@
-# Frontend — LogiTech Inventarios
+# Frontend — StockFlow Inventarios
 
 SPA en React (Vite + React Router). **Solo se comunica con el API Gateway**: todas las
 peticiones van a `/api/v1/...` en su mismo origen y `server.js` (o el Ingress en

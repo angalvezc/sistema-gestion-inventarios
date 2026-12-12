@@ -8,6 +8,8 @@ const { createPool, waitForDatabase } = require('./infrastructure/db/pool');
 const { runMigrations } = require('./infrastructure/db/migrate');
 const { PgUserRepository } = require('./infrastructure/db/PgUserRepository');
 const { PgRefreshTokenRepository } = require('./infrastructure/db/PgRefreshTokenRepository');
+const { PgPasswordResetRepository } = require('./infrastructure/db/PgPasswordResetRepository');
+const { LogPasswordResetNotifier } = require('./infrastructure/notifications/LogPasswordResetNotifier');
 const { BcryptPasswordHasher } = require('./infrastructure/security/BcryptPasswordHasher');
 const { JwtTokenService } = require('./infrastructure/security/JwtTokenService');
 const { AuthService } = require('./application/AuthService');
@@ -34,8 +36,18 @@ async function main() {
   const refreshTokenRepository = new PgRefreshTokenRepository(pool);
   const passwordHasher = new BcryptPasswordHasher();
   const tokenService = new JwtTokenService(config.jwt);
+  const passwordResetRepository = new PgPasswordResetRepository(pool);
+  const resetNotifier = new LogPasswordResetNotifier({ frontendUrl: config.passwordReset.frontendUrl });
 
-  const authService = new AuthService({ userRepository, refreshTokenRepository, passwordHasher, tokenService });
+  const authService = new AuthService({
+    userRepository,
+    refreshTokenRepository,
+    passwordResetRepository,
+    passwordHasher,
+    tokenService,
+    resetNotifier,
+    resetTtl: config.passwordReset.ttl,
+  });
   const userService = new UserService({ userRepository, refreshTokenRepository, passwordHasher });
   await userService.ensureInitialAdmin(config.admin);
 

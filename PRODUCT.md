@@ -8,7 +8,7 @@ web
 
 ## Users
 
-LogiTech Solutions S.A.S., an electronics distributor with two warehouses (Manizales and Medellín). Three roles, enforced by the API Gateway:
+StockFlow Solutions S.A.S., an electronics distributor with two warehouses (Manizales and Medellín). Three roles, enforced by the API Gateway:
 
 - **ADMIN**: manages users, catalog, suppliers and purchase orders; sees everything.
 - **WAREHOUSE_OPERATOR** (bodeguero): registers stock entries/exits, transfers between warehouses, receives purchase orders and registers returns.
@@ -37,7 +37,7 @@ University project (Ingeniería de Software II, Universidad Nacional) built as m
 
 ## Brand Commitments
 
-No existing logo or brand colors; the identity is delegated to design. Company name: LogiTech Solutions S.A.S.
+No existing logo or brand colors; the identity is delegated to design. Company name: StockFlow Solutions S.A.S.
 
 ## Evidence on Hand
 

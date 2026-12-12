@@ -53,7 +53,7 @@ export default function AppLayout() {
         <div className="rail-brand">
           <BrandMark />
           <div>
-            <strong>LogiTech</strong>
+            <strong>StockFlow</strong>
             <span>Inventarios</span>
           </div>
           <button type="button" className="rail-close" onClick={() => setOpen(false)} aria-label="Cerrar menú">
@@ -80,7 +80,7 @@ export default function AppLayout() {
         </nav>
 
         <div className="rail-foot">
-          <span className="caps">LogiTech Solutions S.A.S.</span>
+          <span className="caps">StockFlow Solutions S.A.S.</span>
           <span>Manizales · Medellín</span>
         </div>
       </aside>
@@ -101,6 +101,10 @@ export default function AppLayout() {
               <strong>{user?.fullName}</strong>
               <span className="role-tag caps">{ROLE_LABELS[role] || role}</span>
             </div>
+            <NavLink to="/cambiar-contrasena" className="topbar-logout topbar-password" title="Cambiar contraseña">
+              <Icon name="lock" size={18} />
+              <span>Contraseña</span>
+            </NavLink>
             <button type="button" className="topbar-logout" onClick={logout}>
               <Icon name="logout" size={18} />
               <span>Salir</span>

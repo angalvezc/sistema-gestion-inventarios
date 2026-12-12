@@ -22,6 +22,9 @@ Las secciones 3 a 9 explican cada capa por separado.
 | `carga-hpa.js` | Carga corta para ver el autoescalado | ✅ |
 | `30-gateway-frontend.yaml` | API Gateway (con HPA), frontend e Ingress | ✅ |
 | `40-network-policies.yaml` | Aislamiento de red: bases de datos, broker, microservicios y entrada | ✅ |
+| `25-disruption-budgets.yaml` | PodDisruptionBudgets: al menos 1 réplica viva en mantenimientos | ✅ |
+| `logs.sh` | Logs de todas las réplicas en una sola vista y métricas de CPU y memoria (RNF10) | ✅ |
+| `demo.sh` | Guion de la demo de la sustentación, paso a paso | ✅ |
 
 ## 1. Instalar minikube y kubectl (Ubuntu, una sola vez)
 
@@ -257,3 +260,54 @@ En orden: addons de minikube → (imágenes) → namespace, ConfigMap y Secrets 
 RabbitMQ (espera a que estén listas) → los 6 microservicios → gateway, frontend e Ingress →
 NetworkPolicies. Al final muestra los pods, los HPA y la URL de la aplicación. Avisa si el
 clúster no tiene Calico.
+
+Además, `deploy.sh` pone en el ConfigMap `FRONTEND_URL=http://<minikube ip>` (para el enlace de
+recuperación de contraseña) y aplica los PodDisruptionBudgets.
+
+## 10. Disponibilidad durante mantenimientos (PodDisruptionBudgets)
+
+```bash
+kubectl apply -f k8s/25-disruption-budgets.yaml
+kubectl -n logitech get pdb          # ALLOWED DISRUPTIONS = 1 con 2 réplicas
+```
+
+Cada microservicio, el gateway y el frontend tienen `minAvailable: 1`: si se saca un nodo para
+mantenimiento (`kubectl drain`), Kubernetes nunca apaga a la vez todas las réplicas de un
+componente. Las bases de datos y RabbitMQ tienen una sola réplica y por eso no llevan PDB (lo
+bloquearían todo).
+
+## 11. Logs centralizados y métricas (RNF10)
+
+Cada servicio escribe su log en la salida estándar y Kubernetes lo guarda por pod. `logs.sh`
+junta los de todas las réplicas, ordenados por hora y con el nombre del pod en cada línea:
+
+```bash
+bash k8s/logs.sh                                # todo el sistema
+bash k8s/logs.sh ms-auth-users                  # las réplicas de un componente
+bash k8s/logs.sh ms-inventory-stock -f          # en vivo
+bash k8s/logs.sh ms-auth-users -b RECUPERACION  # filtrar por texto
+bash k8s/logs.sh -m                             # CPU y memoria por pod (metrics-server) y HPA
+```
+
+## 12. Recuperación de contraseña en Kubernetes
+
+El sistema no tiene servidor de correo (sería una tecnología fuera de lo visto en clase), así
+que ms-auth-users escribe el enlace de recuperación en su log. Como hay 2 réplicas, el enlace
+puede quedar en cualquiera: `logs.sh` busca en todas a la vez.
+
+```bash
+IP=$(minikube ip)
+curl -s http://$IP/api/v1/auth/forgot-password -H 'Content-Type: application/json' \
+  -d '{"email":"<ADMIN_EMAIL>"}'; echo
+bash k8s/logs.sh ms-auth-users -b RECUPERACION    # copiar el enlace y abrirlo en el navegador
+```
+
+## 13. Guion de la demo
+
+```bash
+bash k8s/demo.sh        # los 8 pasos, con pausa entre cada uno
+bash k8s/demo.sh 3      # solo uno (3 = autoescalado)
+```
+
+1. Inventario del clúster · 2. Auto-recuperación · 3. Autoescalado (HPA) · 4. Persistencia ·
+5. Aislamiento de red · 6. Actualización sin caída · 7. Logs y métricas · 8. Única entrada.

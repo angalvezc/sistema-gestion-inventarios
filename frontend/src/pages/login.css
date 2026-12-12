@@ -150,3 +150,61 @@
     min-height: 0;
   }
 }
+
+/* Recuperar, restablecer y cambiar contraseña */
+.password-pass {
+  width: min(560px, 100%);
+}
+.password-back {
+  justify-self: start;
+  font-size: var(--text-sm);
+}
+.login-forgot {
+  justify-self: end;
+  margin-top: calc(var(--s3) * -1);
+  font-size: var(--text-sm);
+}
+.password-done {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s4);
+  border-radius: var(--radius-sm);
+  background: var(--ok-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+.password-page {
+  display: grid;
+  gap: var(--s6);
+}
+.password-card {
+  max-width: 520px;
+}
+
+/* Campo de contraseña con botón mostrar/ocultar (components/PasswordInput.jsx) */
+.password-input {
+  position: relative;
+}
+.password-input .input {
+  width: 100%;
+  padding-right: 44px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+.password-toggle:hover,
+.password-toggle[aria-pressed='true'] {
+  color: var(--carbon);
+}

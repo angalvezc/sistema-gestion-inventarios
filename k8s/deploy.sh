@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Despliegue completo de LogiTech Inventarios en Kubernetes (minikube) con un solo
+# Despliegue completo de StockFlow Inventarios en Kubernetes (minikube) con un solo
 # comando (RNF14). Aplica los manifiestos en orden y espera a que cada capa esté lista.
 #
 # Uso (desde la raíz del repositorio):
@@ -26,7 +26,19 @@ done
 minikube status >/dev/null 2>&1 || { echo "ERROR: minikube no está encendido. Ejecuta: minikube start --cni=calico ..." >&2; exit 1; }
 [ -f docker/.env ] || { echo "ERROR: falta docker/.env (cp docker/.env.example docker/.env)" >&2; exit 1; }
 
-if ! kubectl get pods -n kube-system -l k8s-app=calico-node --no-headers 2>/dev/null | grep -q .; then
+# Calico corre como DaemonSet "calico-node". Según la versión de minikube queda en
+# kube-system o en calico-system (instalación con el operador de Tigera), así que
+# se busca en todos los namespaces. Justo después de "minikube start" puede tardar
+# unos segundos en aparecer: se reintenta hasta 30 s.
+calico_ok=false
+for _ in $(seq 1 15); do
+  if kubectl get daemonset -A --no-headers 2>/dev/null | awk '{print $2}' | grep -qx calico-node; then
+    calico_ok=true
+    break
+  fi
+  sleep 2
+done
+if [ "$calico_ok" = false ]; then
   echo "AVISO: no se detectó Calico. Las NetworkPolicies se aplicarán pero NO bloquearán tráfico."
   echo "       Para que funcionen: minikube delete && minikube start --driver=docker --cpus=4 --memory=8192 --cni=calico"
 fi
@@ -44,6 +56,9 @@ fi
 # ---------- 2. Namespace, configuración y Secrets ----------
 step "Namespace, ConfigMap y Secrets"
 kubectl apply -f k8s/00-namespace-config.yaml
+# El enlace de recuperación de contraseña debe apuntar a la IP real del Ingress.
+kc patch configmap logitech-config --type merge \
+  -p "{\"data\":{\"FRONTEND_URL\":\"http://$(minikube ip)\"}}" >/dev/null
 bash k8s/create-secrets.sh
 
 # ---------- 3. Capa de datos ----------
@@ -68,7 +83,11 @@ kubectl apply -f k8s/30-gateway-frontend.yaml
 kc rollout status deployment/api-gateway --timeout=300s
 kc rollout status deployment/frontend --timeout=300s
 
-# ---------- 6. Aislamiento de red ----------
+# ---------- 6. Disponibilidad durante mantenimientos ----------
+step "PodDisruptionBudgets"
+kubectl apply -f k8s/25-disruption-budgets.yaml
+
+# ---------- 7. Aislamiento de red ----------
 step "NetworkPolicies"
 kubectl apply -f k8s/40-network-policies.yaml
 
@@ -78,5 +97,9 @@ kc get pods -o wide
 echo ""
 kc get hpa
 echo ""
+kc get pdb
+echo ""
 echo "Aplicación: http://$(minikube ip)/"
+echo "Logs de un servicio (todas sus réplicas): bash k8s/logs.sh ms-auth-users"
+echo "Guion de la demo: bash k8s/demo.sh"
 echo "Consola de RabbitMQ: kubectl -n $NS port-forward svc/rabbitmq 15672:15672  ->  http://localhost:15672"

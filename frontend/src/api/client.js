@@ -119,3 +119,20 @@ export async function login(email, password) {
   setSession(data);
   return data;
 }
+
+// Recuperación de contraseña (públicas): pedir el enlace y fijar la contraseña nueva.
+export function forgotPassword(email) {
+  return request('/auth/forgot-password', { method: 'POST', body: { email }, retry: false });
+}
+
+export function resetPassword(token, newPassword) {
+  return request('/auth/reset-password', { method: 'POST', body: { token, newPassword }, retry: false });
+}
+
+// Cambio de contraseña con sesión iniciada. El servidor cierra las demás sesiones
+// y entrega tokens nuevos para esta, que se guardan de una vez.
+export async function changePassword(currentPassword, newPassword) {
+  const data = await request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+  setSession(data);
+  return data;
+}

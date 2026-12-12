@@ -45,6 +45,12 @@ return [
         // Público porque la credencial es el propio refresh token: cuando se
         // llama, el access token normalmente ya expiró.
         ['POST', 'auth/refresh', 'auth', null],
+        // Recuperación de contraseña: públicas porque quien la usa no puede
+        // iniciar sesión. El límite de peticiones por IP también las protege.
+        ['POST', 'auth/forgot-password', 'auth', null],
+        ['POST', 'auth/reset-password', 'auth', null],
+        // Cambio de contraseña con sesión iniciada: cualquier rol.
+        ['POST', 'auth/change-password', 'auth', $all],
         ['GET', 'users', 'auth', [$admin]],
         ['POST', 'users', 'auth', [$admin]],
         ['PUT', 'users/{id}', 'auth', [$admin]],

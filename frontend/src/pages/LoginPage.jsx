@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Coupon from '../components/Coupon.jsx';
 import Stamp from '../components/Stamp.jsx';
@@ -62,7 +62,7 @@ export default function LoginPage() {
         {phase === 'granted' && <Stamp label="Validado" tone="carbon" size="lg" />}
         {phase === 'denied' && <Stamp label="Rechazado" tone="void" size="lg" key={error} />}
       </div>
-      <span className="caps login-stub-foot">Uso interno · LogiTech Solutions S.A.S.</span>
+      <span className="caps login-stub-foot">Uso interno · StockFlow Solutions S.A.S.</span>
     </div>
   );
 
@@ -73,7 +73,7 @@ export default function LoginPage() {
           <div className="login-brand">
             <BrandMark size={52} />
             <div>
-              <h1>LogiTech Inventarios</h1>
+              <h1>StockFlow Inventarios</h1>
               <p className="mute">Ingresa con tu cuenta para continuar.</p>
             </div>
           </div>
@@ -89,7 +89,7 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="username"
                 inputMode="email"
-                placeholder="nombre@logitech.com.co"
+                placeholder="nombre@stockflow.com.co"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={phase === 'denied'}
@@ -112,6 +112,10 @@ export default function LoginPage() {
                 required
               />
             </div>
+
+            <Link to="/recuperar-contrasena" className="text-link login-forgot">
+              ¿Olvidaste tu contraseña?
+            </Link>
 
             {error && (
               <p className="login-error" role="alert">

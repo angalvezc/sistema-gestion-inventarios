@@ -199,6 +199,14 @@
   border-color: var(--void);
   color: var(--void);
 }
+.topbar-password {
+  text-decoration: none;
+}
+.topbar-password:hover,
+.topbar-password.active {
+  border-color: var(--carbon);
+  color: var(--carbon);
+}
 
 .page {
   flex: 1;

@@ -23,7 +23,7 @@ const PAGE_SIZE = 15;
 const ORIGIN = { CLIENT: 'Cliente', SUPPLIER: 'Proveedor' };
 const DISPOSITION = { RESTOCK: 'Reingreso', DAMAGED: 'Avería' };
 
-// Una devolución SIEMPRE es mercancía que entra (o vuelve) a una bodega de LogiTech;
+// Una devolución SIEMPRE es mercancía que entra (o vuelve) a una bodega de StockFlow;
 // el origen dice de quién viene. Enviar algo al proveedor es una Salida en Movimientos.
 const ORIGIN_FORM = { CLIENT: 'Cliente nos devuelve', SUPPLIER: 'Proveedor nos devuelve (garantía)' };
 const ORIGIN_HELP = {

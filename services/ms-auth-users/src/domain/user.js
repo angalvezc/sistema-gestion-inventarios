@@ -60,6 +60,13 @@ function assertValidUpdate(changes) {
   if (details.length > 0) throw new ValidationError('Datos de actualización inválidos', details);
 }
 
+// Valida la contraseña nueva en la recuperación y en el cambio de contraseña.
+function assertValidNewPassword(password) {
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    throw new ValidationError('Contraseña inválida', [`newPassword: mínimo ${MIN_PASSWORD_LENGTH} caracteres`]);
+  }
+}
+
 // Representación pública: nunca expone el hash de la contraseña.
 function toPublicUser(user) {
   return {
@@ -81,5 +88,6 @@ module.exports = {
   assertValidId,
   assertValidNewUser,
   assertValidUpdate,
+  assertValidNewPassword,
   toPublicUser,
 };

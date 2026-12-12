@@ -1,6 +1,6 @@
 # ENTREGA 1: INVESTIGACIÓN Y FUNDAMENTACIÓN
 
-Proyecto: Sistema de Gestión de Inventarios - LogiTech Solutions S.A.S.
+Proyecto: Sistema de Gestión de Inventarios - StockFlow Solutions S.A.S.
 Equipo / Integrantes: Mariana Duque Giraldo, Andrés Felipe Gálvez Carmona
 Entrega N.°: 1
 Periodo cubierto: 19/09/2026 - 28/09/2026
@@ -8,13 +8,16 @@ Periodo cubierto: 19/09/2026 - 28/09/2026
 
 ## 2. Definición del Problema y Alcance del Sistema (Caso de Estudio)
 
-### 2.1 Caso de Estudio: LogiTech Solutions S.A.S.
-LogiTech Solutions S.A.S. es una empresa dedicada a la comercialización y distribución al por mayor de insumos tecnológicos. Actualmente opera mediante dos (2) bodegas físicas de almacenamiento y distribución a nivel nacional.
+### 2.1 Caso de Estudio: StockFlow Solutions S.A.S.
+
+> **Nota sobre el nombre de la empresa:** en las primeras entregas del proyecto la empresa del caso de estudio se llamó *LogiTech Solutions S.A.S.*. Ese nombre se usó únicamente con fines académicos; como coincide con el de una compañía real, en la Entrega 4 se cambió a *StockFlow Solutions S.A.S.*. La empresa del caso de estudio es ficticia.
+
+StockFlow Solutions S.A.S. es una empresa dedicada a la comercialización y distribución al por mayor de insumos tecnológicos. Actualmente opera mediante dos (2) bodegas físicas de almacenamiento y distribución a nivel nacional.
 
 ### 2.2 Planteamiento del Problema
 A partir del análisis de mercado realizado en la Entrega1_Fundamentacion, se evidencia que las soluciones comerciales imponen severas limitaciones: los sistemas monolíticos (como Odoo) concentran la carga operativa en una única base de datos relacional compartida, mientras que las plataformas SaaS (como Zoho y Alegra) imponen restricciones de personalización (vendor lock-in) y límites strictly de peticiones por API (rate-limiting).
 
-Actualmente, LogiTech Solutions S.A.S. padece estas deficiencias al gestionar sus dos bodegas mediante un sistema monolítico heredado combinado con hojas de cálculo descentralizadas de Excel. Esta operativa genera:
+Actualmente, StockFlow Solutions S.A.S. padece estas deficiencias al gestionar sus dos bodegas mediante un sistema monolítico heredado combinado con hojas de cálculo descentralizadas de Excel. Esta operativa genera:
 
 1. Desfase de Inventario: Descuadres entre el stock registrado y las existencias físicas reales, provocando ventas de productos agotados y retrasos en despachos.
 2. Saturación por Concurrencia: En periodos de alta demanda, las consultas simultáneas sobrecargan la base de datos compartida, provocando caídas del sistema y tiempos de respuesta superiores a los 2.0 segundos permitidos.
@@ -24,7 +27,7 @@ Actualmente, LogiTech Solutions S.A.S. padece estas deficiencias al gestionar su
 
 ### 2.3 Alcance del Sistema a Construir
 
-El proyecto comprende el diseño, desarrollo, contenerización y orquestación de una solución distribuida a la medida para LogiTech Solutions S.A.S., compuesta por una interfaz de usuario cliente en React, un API Gateway propio para el control de acceso perimetral, seis (6) microservicios con persistencia independiente (Database-per-Service) y comunicación asíncrona mediante un Message Broker.
+El proyecto comprende el diseño, desarrollo, contenerización y orquestación de una solución distribuida a la medida para StockFlow Solutions S.A.S., compuesta por una interfaz de usuario cliente en React, un API Gateway propio para el control de acceso perimetral, seis (6) microservicios con persistencia independiente (Database-per-Service) y comunicación asíncrona mediante un Message Broker.
 
 #### 2.3.1 Componentes Funcionales del Alcance
 El sistema abarcará la automatización e integración técnica de los siguientes módulos operativos:

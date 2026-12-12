@@ -2,7 +2,7 @@
 // Es la consulta que también usan ms-purchases y ms-returns-audit por REST.
 // Entrega 4: pasa de 100 usuarios fijos a una prueba de ESTRÉS que sube por escalones
 // de 50 a 200 usuarios: el doble de la carga de la Entrega 3 y muy por encima de los
-// usuarios simultáneos reales de LogiTech (dos bodegas). Busca el punto de quiebre: el
+// usuarios simultáneos reales de StockFlow (dos bodegas). Busca el punto de quiebre: el
 // escalón en el que el p95 supera 2 s (mismo método que M07 de Mariana).
 // Criterio: en todos los escalones el p95 se mantiene < 500 ms.
 import http from 'k6/http';

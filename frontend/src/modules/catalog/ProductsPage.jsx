@@ -71,7 +71,7 @@ export default function ProductsPage() {
     <div className="catalog-page">
       <PageHeader
         title="Productos"
-        description="Catálogo de LogiTech: SKU, código de barras, categoría, precio y especificaciones."
+        description="Catálogo de StockFlow: SKU, código de barras, categoría, precio y especificaciones."
         actions={
           isAdmin && (
             <button type="button" className="btn" onClick={() => setEditing('new')}>
