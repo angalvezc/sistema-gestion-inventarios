@@ -1,0 +1,8 @@
+{
+  "name": "logitech-scripts",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "seed": "node seed.js"
+  }
+}
