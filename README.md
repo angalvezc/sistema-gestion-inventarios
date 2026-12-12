@@ -266,7 +266,7 @@ bash scripts/seed.sh --k8s              # llena las bases de datos y el Kardex a
 minikube image pull grafana/k6:0.54.0   # la usa el paso 3 de demo.sh; así no se descarga en vivo
 ```
 
-**Paso 4. Frente al profesor o jurado**
+**Paso 4. abrir en el navegador: la aplicación ya poblada**
 
 ```bash
 echo "http://$(minikube ip)/"   # abrir en el navegador: la aplicación ya poblada
