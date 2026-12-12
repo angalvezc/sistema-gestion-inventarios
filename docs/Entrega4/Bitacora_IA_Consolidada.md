@@ -6,16 +6,16 @@
 | Entrega N.° | 1 / 2 / 3 / 4 (consolidado) |
 | Periodo cubierto | 19/09/2026 - 08/12/2026 |
 
-Este documento reúne en un solo lugar las bitácoras de IA de las cuatro entregas, sin cambiar su contenido (solo se quitaron marcas sobrantes como "[cite: 1]"). Cada fase conserva su tabla original; los documentos fuente siguen en la carpeta de cada entrega.
+Este documento reúne en un solo lugar las bitácoras de IA de las cuatro entregas, sin cambiar su contenido (solo se quitaron marcas sobrantes como "[cite: 1]"). Cada fase conserva su tabla original; las bitácoras de las Entregas 1 a 3 siguen también en la carpeta de cada entrega, y la de la Entrega 4 vive solo en este documento.
 
 ## Resumen por fase
 
 | Entrega | Fase | Periodo | Registros | Herramientas | Documento fuente |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Investigación y fundamentación | 19/09/2026 - 28/09/2026 | 6 | Gemini, NotebookLM | [Entrega1_Fundamentacion.md](Entrega1/Entrega1_Fundamentacion.md) |
-| 2 | Diseño y arquitectura | 16/10/2026 - 26/10/2026 | 13 | Claude, Gemini | [Entrega2_Diseno_Arquitectura.md](Entrega2/Entrega2_Diseno_Arquitectura.md) |
-| 3 | Implementación e integración | 19/11/2026 - 22/11/2026 | 19 | Claude | [Entrega3_Bitacora_IA.md](Entrega3/Entrega3_Bitacora_IA.md) |
-| 4 | Cierre y sustentación final | 05/12/2026 - 08/12/2026 | 22 | Claude | [Entrega4_Bitacora_IA.md](Entrega4/Entrega4_Bitacora_IA.md) |
+| 1 | Investigación y fundamentación | 19/09/2026 - 28/09/2026 | 6 | Gemini, NotebookLM | [Entrega1_Fundamentacion.md](../Entrega1/Entrega1_Fundamentacion.md) |
+| 2 | Diseño y arquitectura | 16/10/2026 - 26/10/2026 | 13 | Claude, Gemini | [Entrega2_Diseno_Arquitectura.md](../Entrega2/Entrega2_Diseno_Arquitectura.md) |
+| 3 | Implementación e integración | 19/11/2026 - 22/11/2026 | 19 | Claude | [Entrega3_Bitacora_IA.md](../Entrega3/Entrega3_Bitacora_IA.md) |
+| 4 | Cierre y sustentación final | 05/12/2026 - 08/12/2026 | 22 | Claude | Este documento (sección Entrega 4) |
 | **Total** | | | **60** | | |
 
 ## Entrega 1: Investigación y fundamentación

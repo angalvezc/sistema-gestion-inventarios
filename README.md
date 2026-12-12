@@ -346,6 +346,6 @@ Resultados finales y comparación antes/después: [Entrega 4 — Pruebas de rend
 | 1. Investigación y fundamentación | [Fundamentación](docs/Entrega1/Entrega1_Fundamentacion.md) · [Problema y alcance](<docs/Entrega1/Entrega1_ Problema y Alcance del Sistema.md>) · [Requerimientos](docs/Entrega1/Entrega1_RF-RNF.md) |
 | 2. Diseño y arquitectura | [Diseño de arquitectura](docs/Entrega2/Entrega2_Diseno_Arquitectura.md) (incluye bitácora de IA) |
 | 3. Implementación e integración | [Pruebas de rendimiento](docs/Entrega3/Entrega3_Pruebas_Rendimiento.md) · [Bitácora de IA](docs/Entrega3/Entrega3_Bitacora_IA.md) |
-| 4. Cierre | [Pruebas de rendimiento](docs/Entrega4/Entrega4_Pruebas_Rendimiento.md) · [Bitácora de IA](docs/Entrega4/Entrega4_Bitacora_IA.md) · [Kubernetes](k8s/README.md) |
+| 4. Cierre | [Pruebas de rendimiento](docs/Entrega4/Entrega4_Pruebas_Rendimiento.md) · [Bitácora de IA consolidada](docs/Entrega4/Bitacora_IA_Consolidada.md) · [Kubernetes](k8s/README.md) |
 
-**Bitácora de IA consolidada (las cuatro entregas y la reflexión final):** [docs/Bitacora_IA_Consolidada.md](docs/Bitacora_IA_Consolidada.md)
+**Bitácora de IA consolidada (las cuatro entregas y la reflexión final):** [docs/Entrega4/Bitacora_IA_Consolidada.md](docs/Entrega4/Bitacora_IA_Consolidada.md)
