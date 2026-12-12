@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-products API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Catálogo de productos, categorías y especificaciones técnicas (RF02).
     Roles: los aplica el API Gateway según la tabla de la Entrega 2, §2.1
@@ -169,6 +169,51 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+  /categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    put:
+      summary: Editar categoría (ADMIN, Entrega 4)
+      description: Cambia nombre, descripción y categoría padre. Solo un nivel de subcategorías.
+      tags: [Categorías]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      summary: Eliminar categoría (ADMIN, Entrega 4)
+      description: Solo si no tiene productos (ni dados de baja) ni subcategorías; si los tiene responde 409.
+      tags: [Categorías]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Categoría eliminada
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 components:
   securitySchemes:
     bearerAuth:
@@ -319,6 +364,14 @@ components:
         description:
           type: string
           nullable: true
+        parentId:
+          type: integer
+          nullable: true
+          description: Categoría padre; null si es una categoría principal
+        parentName:
+          type: string
+          nullable: true
+          description: Solo en el listado
     CategoryCreate:
       type: object
       required: [name]
@@ -330,6 +383,10 @@ components:
         description:
           type: string
           maxLength: 200
+        parentId:
+          type: integer
+          nullable: true
+          description: Para crear una subcategoría (un solo nivel). Omitir o null = categoría principal
     Error:
       type: object
       properties:

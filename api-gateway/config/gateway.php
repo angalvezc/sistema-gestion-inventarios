@@ -45,6 +45,7 @@ return [
         // Público porque la credencial es el propio refresh token: cuando se
         // llama, el access token normalmente ya expiró.
         ['POST', 'auth/refresh', 'auth', null],
+        ['POST', 'auth/logout', 'auth', null],
         // Recuperación de contraseña: públicas porque quien la usa no puede
         // iniciar sesión. El límite de peticiones por IP también las protege.
         ['POST', 'auth/forgot-password', 'auth', null],
@@ -64,6 +65,8 @@ return [
         ['DELETE', 'products/{id}', 'products', [$admin]],
         ['GET', 'categories', 'products', $all],
         ['POST', 'categories', 'products', [$admin]],
+        ['PUT', 'categories/{id}', 'products', [$admin]],
+        ['DELETE', 'categories/{id}', 'products', [$admin]],
 
         // ms-inventory-stock (las rutas fijas van antes que stock/{productId})
         ['GET', 'stock', 'stock', $all],

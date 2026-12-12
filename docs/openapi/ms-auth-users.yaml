@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-auth-users API
-  version: 1.2.0
+  version: 1.3.0
   description: Servicio de autenticación, emisión de JWT y gestión de usuarios (RF01, RNF07).
 servers:
   - url: /api/v1
@@ -49,6 +49,25 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      summary: Cerrar sesión revocando el refresh token (público, Entrega 4)
+      description: >
+        RF08. Revoca el refresh token enviado para que ya no sirva para pedir tokens nuevos.
+        Es idempotente: si el token ya estaba revocado o vencido responde igual 204.
+        El access token ya emitido vence solo (15 minutos).
+      tags: [Autenticación]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: Sesión cerrada
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /auth/validate:
     get:
       summary: Validar un access token y devolver sus claims (interno, API Gateway)

@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-inventory-stock API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Gestión de saldos por bodega, movimientos, transferencias y alertas (RF03-RF06).
     Bodegas: 1 = BOD-A (Manizales), 2 = BOD-B (Medellín).
@@ -312,7 +312,8 @@ components:
           type: integer
         type:
           type: string
-          enum: [ENTRY, EXIT]
+          enum: [ENTRY, EXIT, ADJUSTMENT_IN, ADJUSTMENT_OUT]
+          description: ADJUSTMENT_IN/OUT son ajustes por conteo físico (Entrega 4); la referencia es el motivo
         quantity:
           type: integer
           minimum: 1
@@ -334,7 +335,7 @@ components:
           type: integer
         type:
           type: string
-          enum: [ENTRY, EXIT, TRANSFER_IN, TRANSFER_OUT, RETURN_IN]
+          enum: [ENTRY, EXIT, TRANSFER_IN, TRANSFER_OUT, RETURN_IN, ADJUSTMENT_IN, ADJUSTMENT_OUT]
         quantity:
           type: integer
         balanceAfter:

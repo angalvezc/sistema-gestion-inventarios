@@ -19,7 +19,17 @@ import './movements.css';
 
 const EMPTY = { type: 'ENTRY', warehouseId: '', quantity: '', reference: '' };
 
-// RF04: entradas y salidas manuales. La salida nunca deja el saldo negativo:
+// RF04 (Entrega 4): además de entradas y salidas, ajustes por conteo físico.
+const TYPES = {
+  ENTRY: { label: 'Entrada', icon: 'plus', submit: 'Registrar entrada', reference: 'Referencia' },
+  EXIT: { label: 'Salida', icon: 'arrow', submit: 'Registrar salida', reference: 'Referencia' },
+  ADJUSTMENT_IN: { label: 'Ajuste +', icon: 'plus', submit: 'Registrar ajuste (+)', reference: 'Motivo del ajuste' },
+  ADJUSTMENT_OUT: { label: 'Ajuste −', icon: 'edit', submit: 'Registrar ajuste (−)', reference: 'Motivo del ajuste' },
+};
+const INCREASING = ['ENTRY', 'ADJUSTMENT_IN'];
+const isAdjustment = (type) => type.startsWith('ADJUSTMENT');
+
+// RF04: entradas, salidas y ajustes manuales. Una salida (o ajuste −) nunca deja el saldo negativo:
 // el backend responde 409 INSUFFICIENT_STOCK y aquí se explica cuánto hay.
 export default function MovementsPage() {
   const { role } = useAuth();
@@ -40,7 +50,7 @@ export default function MovementsPage() {
   const qty = Number(form.quantity);
   const validQty = Number.isInteger(qty) && qty >= 1 && qty <= 1_000_000;
   const current = form.warehouseId && balance.byWarehouse ? (balance.byWarehouse[form.warehouseId] ?? 0) : null;
-  const projected = current === null || !validQty ? null : form.type === 'ENTRY' ? current + qty : current - qty;
+  const projected = current === null || !validQty ? null : INCREASING.includes(form.type) ? current + qty : current - qty;
   const warehouse = warehouses.data?.find((w) => String(w.id) === form.warehouseId);
   const canSubmit = product && form.warehouseId && validQty && form.reference.trim() && !busy;
 
@@ -67,7 +77,7 @@ export default function MovementsPage() {
         product: { name: product.name, sku: product.sku },
         warehouse: warehouse ? `${warehouse.code} · ${warehouse.city}` : '',
       });
-      notify(`${form.type === 'ENTRY' ? 'Entrada' : 'Salida'} registrada: ${formatNumber(qty)} und de ${product.name}.`);
+      notify(`${isAdjustment(form.type) ? 'Ajuste registrado' : `${TYPES[form.type].label} registrada`}: ${formatNumber(qty)} und de ${product.name}.`);
       setForm((f) => ({ ...EMPTY, type: f.type, warehouseId: f.warehouseId }));
       balance.reload();
     } catch (err) {
@@ -79,7 +89,7 @@ export default function MovementsPage() {
 
   return (
     <div className="movements-page">
-      <PageHeader title="Movimientos" description="Entradas y salidas manuales de mercancía en cada bodega." />
+      <PageHeader title="Movimientos" description="Entradas, salidas y ajustes por conteo físico en cada bodega." />
 
       <div className="movements-grid">
         <Coupon tab="Registrar movimiento" className="movement-form-coupon">
@@ -88,14 +98,12 @@ export default function MovementsPage() {
             <fieldset className="field type-field">
               <legend className="caps">Tipo</legend>
               <div className="segmented segmented-lg">
-                <label>
-                  <input type="radio" name="type" value="ENTRY" checked={form.type === 'ENTRY'} onChange={set('type')} />
-                  <Icon name="plus" size={18} /> Entrada
-                </label>
-                <label>
-                  <input type="radio" name="type" value="EXIT" checked={form.type === 'EXIT'} onChange={set('type')} />
-                  <Icon name="arrow" size={18} /> Salida
-                </label>
+                {Object.entries(TYPES).map(([value, t]) => (
+                  <label key={value}>
+                    <input type="radio" name="type" value={value} checked={form.type === value} onChange={set('type')} />
+                    <Icon name={t.icon} size={18} /> {t.label}
+                  </label>
+                ))}
               </div>
             </fieldset>
 
@@ -145,19 +153,23 @@ export default function MovementsPage() {
 
             <div className="field">
               <label htmlFor="mv-ref" className="caps">
-                Referencia
+                {TYPES[form.type].reference}
               </label>
               <input
                 id="mv-ref"
                 className="input"
                 type="text"
                 maxLength={100}
-                placeholder="FACTURA-2026-0042, REMISIÓN 118, GARANTIA-DELL-0012…"
+                placeholder={isAdjustment(form.type) ? 'Conteo físico 12/12: faltan 2 unidades…' : 'FACTURA-2026-0042, REMISIÓN 118, GARANTIA-DELL-0012…'}
                 value={form.reference}
                 onChange={set('reference')}
                 required
               />
-              <span className="hint">Documento que respalda el movimiento. Queda en el Kardex. Si envías un producto al proveedor por garantía, usa el mismo código de la devolución del cliente (por ejemplo GARANTIA-DELL-0012).</span>
+              {isAdjustment(form.type) ? (
+                <span className="hint">Usa un ajuste cuando el conteo físico no coincide con el sistema (faltante, sobrante o error de digitación). El motivo queda en el Kardex como ajuste, separado de las entradas y salidas.</span>
+              ) : (
+                <span className="hint">Documento que respalda el movimiento. Queda en el Kardex. Si envías un producto al proveedor por garantía, usa el mismo código de la devolución del cliente (por ejemplo GARANTIA-DELL-0012).</span>
+              )}
             </div>
 
             {/* Vista previa del saldo: lo que va a quedar en la bodega */}
@@ -188,7 +200,7 @@ export default function MovementsPage() {
 
             <button type="submit" className="btn btn-block submit-lg" disabled={!canSubmit}>
               {busy && <span className="spinner" aria-hidden="true" />}
-              {form.type === 'ENTRY' ? 'Registrar entrada' : 'Registrar salida'}
+              {TYPES[form.type].submit}
             </button>
           </form>
         </Coupon>
@@ -204,7 +216,7 @@ export default function MovementsPage() {
                 <div>
                   <dt className="caps">Cantidad</dt>
                   <dd className="carbon">
-                    {r.type === 'EXIT' ? '−' : '+'}
+                    {INCREASING.includes(r.type) ? '+' : '−'}
                     {formatNumber(r.quantity)}
                   </dd>
                 </div>

@@ -98,6 +98,11 @@ export default function DashboardPage() {
           {m && <p className="hint dash-footnote">Actualizado {formatDateTime(m.generatedAt)}</p>}
         </Coupon>
 
+        <Coupon tab={`Rotación · últimos ${m?.rotation?.days ?? 30} días`}>
+          {metrics.loading && <Skeleton lines={4} />}
+          {m && <Rotation rotation={m.rotation} />}
+        </Coupon>
+
         {seesKardex && (
           <Coupon
             tab="Últimos movimientos"
@@ -129,6 +134,45 @@ export default function DashboardPage() {
           </Coupon>
         )}
       </div>
+    </div>
+  );
+}
+
+// RF11/RF14: productos de mayor y menor rotación según las unidades despachadas
+// (salidas) en los últimos 30 días. Los calcula ms-returns-audit desde el Kardex.
+function Rotation({ rotation }) {
+  if (!rotation) return <EmptyNote>Sin datos de rotación.</EmptyNote>;
+  const name = (p) => p.name || p.sku || 'Producto';
+  return (
+    <div className="rotation">
+      <h3 className="rotation-title caps">Mayor rotación</h3>
+      {rotation.highest.length === 0 ? (
+        <EmptyNote>No hubo salidas en este periodo.</EmptyNote>
+      ) : (
+        <ol className="rotation-list">
+          {rotation.highest.map((p) => (
+            <li key={`h-${p.productId}`}>
+              <span className="cell-title">{name(p)}</span>
+              <span className="rotation-qty">{formatNumber(p.unitsOut)} desp.</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <h3 className="rotation-title caps">Menor rotación (con existencias)</h3>
+      {rotation.lowest.length === 0 ? (
+        <EmptyNote>No hay otros productos con existencias.</EmptyNote>
+      ) : (
+        <ol className="rotation-list">
+          {rotation.lowest.map((p) => (
+            <li key={`l-${p.productId}`}>
+              <span className="cell-title">{name(p)}</span>
+              <span className="rotation-qty">
+                {formatNumber(p.unitsOut)} desp. · {formatNumber(p.stock)} en bodega
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

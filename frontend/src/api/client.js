@@ -30,6 +30,24 @@ export function clearSession() {
   sessionStorage.removeItem(REFRESH_KEY);
 }
 
+// RF08: cierre de sesión. Se borra la sesión local de inmediato y se avisa al
+// servidor para que revoque el refresh token (si falla la red, la sesión local
+// igual queda cerrada y el token vence solo).
+export async function logout() {
+  const refreshToken = sessionStorage.getItem(REFRESH_KEY);
+  clearSession();
+  if (!refreshToken) return;
+  try {
+    await fetch(`${BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+  } catch {
+    // Sin conexión: no bloquea el cierre de sesión.
+  }
+}
+
 export function hasStoredSession() {
   return Boolean(sessionStorage.getItem(REFRESH_KEY));
 }

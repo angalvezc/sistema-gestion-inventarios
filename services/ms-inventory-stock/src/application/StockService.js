@@ -4,6 +4,7 @@
 const { NotFoundError, InsufficientStockError, ValidationError } = require('../domain/errors');
 const {
   DECREASING_TYPES,
+  INCREASING_MANUAL_TYPES,
   isUuid,
   assertUuid,
   assertValidMovement,
@@ -81,14 +82,15 @@ class StockService {
 
   // ---------------- Comandos ----------------
 
-  // RF04: entrada o salida manual. La salida nunca deja saldo negativo.
+  // RF04: entrada, salida o ajuste manual. Las salidas y los ajustes negativos nunca
+  // dejan saldo negativo.
   async registerMovement(input, user) {
     assertValidMovement(input);
     await this.#assertWarehouseExists(input.warehouseId);
 
     return this.repo.withTransaction(async (tx) => {
       const { productId, warehouseId, type, quantity } = input;
-      const level = type === 'ENTRY'
+      const level = INCREASING_MANUAL_TYPES.includes(type)
         ? await tx.increase(productId, warehouseId, quantity)
         : await this.#decreaseOrFail(tx, productId, warehouseId, quantity);
 

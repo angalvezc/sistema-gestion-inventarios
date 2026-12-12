@@ -20,6 +20,8 @@ const STAMPS = {
   TRANSFER_IN: { label: 'Transf. entra', tone: 'carbon' },
   TRANSFER_OUT: { label: 'Transf. sale', tone: 'carbon' },
   RETURN_IN: { label: 'Devolución', tone: 'ok' },
+  ADJUSTMENT_IN: { label: 'Ajuste +', tone: 'warn' },
+  ADJUSTMENT_OUT: { label: 'Ajuste −', tone: 'warn' },
   // Verificación de la cadena de hashes (RNF12)
   CHAIN_OK: { label: 'Íntegro', tone: 'ok' },
   CHAIN_BROKEN: { label: 'Alterado', tone: 'void' },

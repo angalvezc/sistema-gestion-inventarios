@@ -253,3 +253,26 @@
     text-align: left;
   }
 }
+
+/* Gestión de categorías (RF02, Entrega 4) */
+.category-form {
+  margin-bottom: var(--s5);
+}
+.category-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.category-table td.category-child {
+  padding-left: var(--s6);
+}
+.category-table tr.is-selected td {
+  background: var(--line-soft);
+}
+.category-confirm {
+  margin-top: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}

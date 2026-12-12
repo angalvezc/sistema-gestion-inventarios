@@ -2,7 +2,8 @@
 const crypto = require('crypto');
 const { ValidationError } = require('./errors');
 
-const MOVEMENT_TYPES = ['ENTRY', 'EXIT', 'TRANSFER_IN', 'TRANSFER_OUT', 'RETURN_IN'];
+// ADJUSTMENT_IN/OUT: ajustes por conteo físico (Entrega 4, RF04).
+const MOVEMENT_TYPES = ['ENTRY', 'EXIT', 'TRANSFER_IN', 'TRANSFER_OUT', 'RETURN_IN', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Hash "anterior" de la primera fila de la cadena.

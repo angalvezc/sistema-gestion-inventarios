@@ -27,7 +27,12 @@
 .segmented-lg {
   display: flex;
 }
+.segmented-lg {
+  flex-wrap: wrap;
+}
 .segmented-lg label {
+  padding: 0 var(--s3);
+  white-space: nowrap;
   flex: 1;
   justify-content: center;
   min-height: 46px;

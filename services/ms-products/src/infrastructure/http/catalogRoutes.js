@@ -41,6 +41,15 @@ function categoryRoutes(catalog) {
     res.status(201).json(await catalog.createCategory(req.body));
   }));
 
+  router.put('/:id', asyncHandler(async (req, res) => {
+    res.json(await catalog.updateCategory(req.params.id, req.body));
+  }));
+
+  router.delete('/:id', asyncHandler(async (req, res) => {
+    await catalog.deleteCategory(req.params.id);
+    res.status(204).end();
+  }));
+
   return router;
 }
 

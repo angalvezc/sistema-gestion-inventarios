@@ -12,6 +12,7 @@ import { useToast } from '../../components/Toast.jsx';
 import { EmptyNote, ErrorNote, Skeleton } from '../../components/states.jsx';
 import { formatCOP, formatDate, formatNumber } from '../../lib/format.js';
 import { apiProblems, BARCODE_RE, SKU_RE } from '../../lib/validation.js';
+import CategoriesDialog, { categoryLabel } from './CategoriesDialog.jsx';
 import './catalog.css';
 
 const PAGE_SIZE = 20;
@@ -39,6 +40,7 @@ export default function ProductsPage() {
   const q = useDebounced(query.trim());
 
   const categories = useApi(() => api.get('/categories'));
+  const [managingCategories, setManagingCategories] = useState(false);
   const list = useApi(
     () => api.get('/products', { q: q || undefined, categoryId: categoryId || undefined, active, page, size: PAGE_SIZE }),
     [q, categoryId, active, page],
@@ -74,9 +76,14 @@ export default function ProductsPage() {
         description="Catálogo de StockFlow: SKU, código de barras, categoría, precio y especificaciones."
         actions={
           isAdmin && (
-            <button type="button" className="btn" onClick={() => setEditing('new')}>
-              <Icon name="plus" size={18} /> Nuevo producto
-            </button>
+            <>
+              <button type="button" className="btn btn-ghost" onClick={() => setManagingCategories(true)}>
+                <Icon name="edit" size={18} /> Categorías
+              </button>
+              <button type="button" className="btn" onClick={() => setEditing('new')}>
+                <Icon name="plus" size={18} /> Nuevo producto
+              </button>
+            </>
           )
         }
       />
@@ -97,7 +104,7 @@ export default function ProductsPage() {
               <option value="">Todas</option>
               {categories.data?.map((c) => (
                 <option key={c.id} value={String(c.id)}>
-                  {c.name}
+                  {categoryLabel(c)}
                 </option>
               ))}
             </select>
@@ -198,6 +205,18 @@ export default function ProductsPage() {
           onSaved={(message) => {
             notify(message);
             setEditing(null);
+            list.reload();
+          }}
+        />
+      )}
+
+      {isAdmin && (
+        <CategoriesDialog
+          open={managingCategories}
+          categories={categories}
+          onClose={() => setManagingCategories(false)}
+          onChanged={() => {
+            categories.reload();
             list.reload();
           }}
         />
@@ -508,7 +527,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
                 <option value="">Elige una</option>
                 {categories.data?.map((c) => (
                   <option key={c.id} value={String(c.id)}>
-                    {c.name}
+                    {categoryLabel(c)}
                   </option>
                 ))}
                 <option value="__new">+ Nueva categoría…</option>

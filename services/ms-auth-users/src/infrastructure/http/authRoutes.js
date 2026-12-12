@@ -28,6 +28,13 @@ function authRoutes(authService) {
     res.json(await authService.refresh(req.body));
   }));
 
+  // Cierre de sesión (RF08): revoca el refresh token. La credencial es el propio
+  // refresh token (igual que /refresh), así funciona aunque el access token ya venció.
+  router.post('/logout', asyncHandler(async (req, res) => {
+    await authService.logout(req.body);
+    res.status(204).end();
+  }));
+
   // Público: pide el enlace de recuperación. Siempre 202 con el mismo mensaje.
   router.post('/forgot-password', asyncHandler(async (req, res) => {
     await authService.requestPasswordReset(req.body);

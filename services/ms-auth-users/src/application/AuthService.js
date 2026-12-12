@@ -54,6 +54,16 @@ class AuthService {
     return this.#issueTokens(user);
   }
 
+  // RF08 (Entrega 4): cierre de sesión. Revoca el refresh token en el servidor, así
+  // ya no sirve para pedir tokens nuevos aunque alguien lo haya copiado. El access
+  // token que ya se emitió vence solo (15 minutos). Es idempotente: si el token ya
+  // estaba revocado o vencido, no pasa nada.
+  async logout({ refreshToken } = {}) {
+    if (!refreshToken) throw new ValidationError('refreshToken es obligatorio');
+    const stored = await this.refreshTokens.findValidByHash(this.tokens.hashRefreshToken(refreshToken));
+    if (stored) await this.refreshTokens.revoke(stored.id);
+  }
+
   // Usado por GET /auth/validate (endpoint interno, Entrega 2 §2.1).
   validate(accessToken) {
     if (!accessToken) throw new UnauthorizedError('Falta el token');

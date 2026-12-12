@@ -123,6 +123,20 @@ class PgKardexRepository {
     return rows.map((r) => ({ productId: r.product_id, warehouseId: r.warehouse_id, balance: r.balance_after }));
   }
 
+  // RF11/RF14: unidades que salieron (EXIT) por producto en los últimos `days` días.
+  // Es la base de la rotación: más salidas = mayor rotación.
+  async unitsOutByProduct(days) {
+    const { rows } = await this.pool.query(
+      `SELECT product_id, MAX(sku_snapshot) AS sku, SUM(quantity)::int AS units
+         FROM kardex_entry
+        WHERE movement_type = 'EXIT'
+          AND occurred_at >= now() - make_interval(days => $1::int)
+        GROUP BY product_id`,
+      [days],
+    );
+    return rows.map((r) => ({ productId: r.product_id, sku: r.sku, units: r.units }));
+  }
+
   // Movimientos desde la medianoche en la zona horaria indicada (America/Bogota).
   async countMovementsToday(timezone) {
     const { rows } = await this.pool.query(

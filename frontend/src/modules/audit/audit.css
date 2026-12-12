@@ -216,6 +216,32 @@
   color: var(--ink);
 }
 
+/* Rotación (RF11, RF14) */
+.rotation-title {
+  margin: var(--s3) 0 var(--s2);
+  font-size: var(--text-sm);
+  color: var(--mute);
+}
+.rotation-title:first-child {
+  margin-top: 0;
+}
+.rotation-list {
+  margin: 0;
+  padding-left: var(--s5);
+  display: grid;
+  gap: var(--s2);
+}
+.rotation-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.rotation-qty {
+  font-size: var(--text-sm);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
 @media (max-width: 1180px) {
   .kpi-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));

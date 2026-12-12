@@ -77,8 +77,10 @@ function validateCategory(input = {}) {
   if (input.description !== undefined && input.description !== null && !isText(input.description, 0, 200)) {
     details.push('description: máximo 200 caracteres');
   }
+  const parentId = input.parentId === undefined || input.parentId === null || input.parentId === '' ? null : input.parentId;
+  if (parentId !== null && !isId(parentId)) details.push('parentId: debe ser un entero positivo o null (categoría principal)');
   if (details.length > 0) throw new ValidationError('Datos de la categoría inválidos', details);
-  return { name: input.name.trim(), description: input.description ? input.description.trim() : null };
+  return { name: input.name.trim(), description: input.description ? input.description.trim() : null, parentId };
 }
 
 module.exports = { UNITS, normalizeSku, assertUuid, validateProduct, validateCategory };

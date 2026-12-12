@@ -3,8 +3,11 @@ const { ValidationError } = require('./errors');
 
 // Movimientos que un usuario puede registrar a mano (POST /stock/movements).
 // TRANSFER_IN/OUT los genera una transferencia y RETURN_IN una devolución.
-const MANUAL_MOVEMENT_TYPES = ['ENTRY', 'EXIT'];
-const DECREASING_TYPES = ['EXIT', 'TRANSFER_OUT'];
+// ADJUSTMENT_IN/OUT (Entrega 4, RF04): ajuste por conteo físico, sobrante o faltante;
+// la referencia es el motivo del ajuste.
+const MANUAL_MOVEMENT_TYPES = ['ENTRY', 'EXIT', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT'];
+const INCREASING_MANUAL_TYPES = ['ENTRY', 'ADJUSTMENT_IN'];
+const DECREASING_TYPES = ['EXIT', 'TRANSFER_OUT', 'ADJUSTMENT_OUT'];
 
 // RF11: RESTOCK vuelve al inventario; DAMAGED es baja por avería (no suma stock).
 const RETURN_DISPOSITIONS = ['RESTOCK', 'DAMAGED'];
@@ -32,7 +35,9 @@ function assertValidMovement(m = {}) {
   if (!MANUAL_MOVEMENT_TYPES.includes(m.type)) details.push(`type: debe ser uno de ${MANUAL_MOVEMENT_TYPES.join(', ')}`);
   if (!isQuantity(m.quantity)) details.push(QUANTITY_RULE);
   if (typeof m.reference !== 'string' || !m.reference.trim() || m.reference.length > 100) {
-    details.push('reference: obligatoria, máximo 100 caracteres (ej. número de factura u OC)');
+    details.push(m.type && String(m.type).startsWith('ADJUSTMENT')
+      ? 'reference: el motivo del ajuste es obligatorio, máximo 100 caracteres (ej. conteo físico del 12/12)'
+      : 'reference: obligatoria, máximo 100 caracteres (ej. número de factura u OC)');
   }
   throwIfAny(details, 'Datos del movimiento inválidos');
 }
@@ -107,6 +112,7 @@ function alertStatus(quantity, minThreshold) {
 
 module.exports = {
   DECREASING_TYPES,
+  INCREASING_MANUAL_TYPES,
   isUuid,
   assertUuid,
   assertValidMovement,

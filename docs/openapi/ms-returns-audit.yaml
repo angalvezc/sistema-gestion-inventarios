@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: ms-returns-audit API
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Kardex inalterable (RF07, RNF12), devoluciones y garantías (RF11) y métricas del dashboard (RF12).
 
@@ -204,7 +204,7 @@ components:
   schemas:
     MovementType:
       type: string
-      enum: [ENTRY, EXIT, TRANSFER_IN, TRANSFER_OUT, RETURN_IN]
+      enum: [ENTRY, EXIT, TRANSFER_IN, TRANSFER_OUT, RETURN_IN, ADJUSTMENT_IN, ADJUSTMENT_OUT]
     KardexEntry:
       type: object
       properties:
@@ -363,6 +363,23 @@ components:
           type: integer
         totalElements:
           type: integer
+    RotationItem:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+          description: null si ms-products no respondió
+        unitsOut:
+          type: integer
+        stock:
+          type: integer
     DashboardMetrics:
       type: object
       properties:
@@ -393,6 +410,25 @@ components:
         movementsToday:
           type: integer
           description: Movimientos desde la medianoche, en hora de Colombia
+        rotation:
+          type: object
+          description: >
+            RF11/RF14 (Entrega 4). Rotación según las unidades despachadas (salidas EXIT)
+            en los últimos 30 días, calculada desde el Kardex.
+          properties:
+            days:
+              type: integer
+              example: 30
+            highest:
+              type: array
+              description: Hasta 5 productos con más unidades despachadas
+              items:
+                $ref: '#/components/schemas/RotationItem'
+            lowest:
+              type: array
+              description: Hasta 5 productos con existencias que menos se despacharon (incluye 0)
+              items:
+                $ref: '#/components/schemas/RotationItem'
         timezone:
           type: string
           example: America/Bogota

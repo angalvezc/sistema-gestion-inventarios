@@ -9,7 +9,7 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState(client.hasStoredSession() ? 'loading' : 'anonymous');
 
   const logout = useCallback(() => {
-    client.clearSession();
+    client.logout(); // revoca el refresh token en el servidor (RF08)
     setUser(null);
     setStatus('anonymous');
   }, []);

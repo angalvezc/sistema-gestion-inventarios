@@ -21,8 +21,10 @@ export const MOVEMENT_TYPES = {
   TRANSFER_IN: 'Transferencia entrante',
   TRANSFER_OUT: 'Transferencia saliente',
   RETURN_IN: 'Reingreso por devolución',
+  ADJUSTMENT_IN: 'Ajuste positivo',
+  ADJUSTMENT_OUT: 'Ajuste negativo',
 };
-const OUTGOING = ['EXIT', 'TRANSFER_OUT'];
+const OUTGOING = ['EXIT', 'TRANSFER_OUT', 'ADJUSTMENT_OUT'];
 export const signed = (e) => `${OUTGOING.includes(e.movementType) ? '−' : '+'}${formatNumber(e.quantity)}`;
 
 function useDebounced(value, ms = 400) {

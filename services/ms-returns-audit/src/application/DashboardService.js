@@ -4,6 +4,8 @@
 const { ServiceUnavailableError } = require('../domain/errors');
 
 const PRICE_LOOKUP_CONCURRENCY = 10;
+const ROTATION_DAYS = 30;  // ventana de la rotación (RF11, RF14)
+const ROTATION_TOP = 5;    // cuántos productos se muestran en cada lista
 
 class DashboardService {
   constructor({ kardexRepository, productCatalog, timezone }) {
@@ -25,9 +27,10 @@ class DashboardService {
   }
 
   async #compute() {
-    const [balances, movementsToday] = await Promise.all([
+    const [balances, movementsToday, unitsOut] = await Promise.all([
       this.repo.latestBalances(),
       this.repo.countMovementsToday(this.timezone),
+      this.repo.unitsOutByProduct(ROTATION_DAYS),
     ]);
 
     const byProduct = new Map();
@@ -39,6 +42,7 @@ class DashboardService {
 
     const inStock = [...byProduct.entries()].filter(([, units]) => units > 0);
     const value = await this.#inventoryValue(inStock);
+    const rotation = await this.#rotation(byProduct, unitsOut);
 
     return {
       inventoryValue: value,                         // null si ms-products no respondió
@@ -50,9 +54,48 @@ class DashboardService {
       unitsByWarehouse: [...byWarehouse.entries()].sort((a, b) => a[0] - b[0])
         .map(([warehouseId, units]) => ({ warehouseId, units })),
       movementsToday,                                // contados en hora de Colombia
+      rotation,                                      // RF11/RF14: mayor y menor rotación
       timezone: this.timezone,
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  // Rotación (RF11, RF14): unidades despachadas (salidas) en los últimos 30 días.
+  //   - mayor rotación: los productos con más unidades despachadas
+  //   - menor rotación: productos con existencias que menos se despacharon (incluye 0),
+  //     sin repetir los que ya están en la lista de mayor rotación
+  // El nombre sale de ms-products (misma caché que los precios); si no responde,
+  // la lista se entrega igual, solo con el SKU.
+  async #rotation(byProduct, unitsOut) {
+    const out = new Map(unitsOut.map((u) => [u.productId, u]));
+    const row = (productId) => ({
+      productId,
+      sku: out.get(productId)?.sku || null,
+      unitsOut: out.get(productId)?.units || 0,
+      stock: byProduct.get(productId) || 0,
+    });
+    const top = unitsOut
+      .filter((u) => u.units > 0)
+      .sort((a, b) => b.units - a.units)
+      .slice(0, ROTATION_TOP)
+      .map((u) => row(u.productId));
+    const topIds = new Set(top.map((p) => p.productId));
+    const low = [...byProduct.entries()]
+      .filter(([productId, stock]) => stock > 0 && !topIds.has(productId))
+      .map(([productId]) => row(productId))
+      .sort((a, b) => a.unitsOut - b.unitsOut || b.stock - a.stock)
+      .slice(0, ROTATION_TOP);
+
+    try {
+      await Promise.all([...top, ...low].map(async (item) => {
+        const product = await this.catalog.getProduct(item.productId);
+        item.name = product ? product.name : null;
+        if (product && !item.sku) item.sku = product.sku;
+      }));
+    } catch (err) {
+      if (!(err instanceof ServiceUnavailableError)) throw err;
+    }
+    return { days: ROTATION_DAYS, highest: top, lowest: low };
   }
 
   // Valor = suma de (saldo x precio base). Si ms-products no responde, se devuelve

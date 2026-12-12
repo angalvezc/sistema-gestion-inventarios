@@ -52,7 +52,12 @@ class PgCatalogRepository {
       conditions.push(sql.replace('?', `$${params.length}`));
     };
     if (sku) add('p.sku = ?', sku);
-    if (categoryId) add('p.category_id = ?', categoryId);
+    // Filtrar por una categoría principal incluye también sus subcategorías (RF02).
+    if (categoryId) {
+      params.push(categoryId);
+      const n = params.length;
+      conditions.push(`(p.category_id = $${n} OR p.category_id IN (SELECT id FROM category WHERE parent_id = $${n}))`);
+    }
     if (active !== undefined) add('p.active = ?', active);
     if (q) {
       params.push(likePattern(q));
@@ -117,8 +122,20 @@ class PgCatalogRepository {
   }
 
   async listCategories() {
-    const { rows } = await this.pool.query('SELECT id, name, description FROM category ORDER BY name');
+    const { rows } = await this.pool.query(
+      `SELECT c.id, c.name, c.description, c.parent_id AS "parentId", p.name AS "parentName"
+         FROM category c LEFT JOIN category p ON p.id = c.parent_id
+        ORDER BY COALESCE(p.name, c.name), c.parent_id NULLS FIRST, c.name`,
+    );
     return rows;
+  }
+
+  async findCategory(id) {
+    const { rows } = await this.pool.query(
+      'SELECT id, name, description, parent_id AS "parentId" FROM category WHERE id = $1',
+      [id],
+    );
+    return rows[0] || null;
   }
 
   async categoryExists(id) {
@@ -126,16 +143,46 @@ class PgCatalogRepository {
     return rows.length > 0;
   }
 
-  async createCategory({ name, description }) {
+  async countSubcategories(id) {
+    const { rows } = await this.pool.query('SELECT COUNT(*)::int AS n FROM category WHERE parent_id = $1', [id]);
+    return rows[0].n;
+  }
+
+  // Cuenta también los productos dados de baja: siguen apuntando a la categoría.
+  async countProductsInCategory(id) {
+    const { rows } = await this.pool.query('SELECT COUNT(*)::int AS n FROM product WHERE category_id = $1', [id]);
+    return rows[0].n;
+  }
+
+  async createCategory({ name, description, parentId }) {
     try {
       const { rows } = await this.pool.query(
-        'INSERT INTO category (name, description) VALUES ($1, $2) RETURNING id, name, description',
-        [name, description],
+        `INSERT INTO category (name, description, parent_id) VALUES ($1, $2, $3)
+         RETURNING id, name, description, parent_id AS "parentId"`,
+        [name, description, parentId],
       );
       return rows[0];
     } catch (err) {
       throw translateUniqueError(err);
     }
+  }
+
+  async updateCategory(id, { name, description, parentId }) {
+    try {
+      const { rows } = await this.pool.query(
+        `UPDATE category SET name = $2, description = $3, parent_id = $4 WHERE id = $1
+         RETURNING id, name, description, parent_id AS "parentId"`,
+        [id, name, description, parentId],
+      );
+      return rows[0] || null;
+    } catch (err) {
+      throw translateUniqueError(err);
+    }
+  }
+
+  async deleteCategory(id) {
+    const { rowCount } = await this.pool.query('DELETE FROM category WHERE id = $1', [id]);
+    return rowCount > 0;
   }
 
   async #insertSpecs(client, productId, specs) {

@@ -1,6 +1,6 @@
 // Casos de uso del catálogo (RF02): productos y categorías.
 // Los permisos (ADMIN para escribir) los aplica el API Gateway.
-const { NotFoundError, ValidationError } = require('../domain/errors');
+const { ConflictError, NotFoundError, ValidationError } = require('../domain/errors');
 const { normalizeSku, assertUuid, validateProduct, validateCategory } = require('../domain/product');
 const { parsePagination } = require('./pagination');
 
@@ -59,11 +59,61 @@ class CatalogService {
     return this.repo.listCategories();
   }
 
-  createCategory(input) {
-    return this.repo.createCategory(validateCategory(input));
+  async createCategory(input) {
+    const data = validateCategory(input);
+    await this.#assertValidParent(null, data.parentId);
+    return this.repo.createCategory(data);
+  }
+
+  // RF02 (Entrega 4): editar una categoría (nombre, descripción y categoría padre).
+  async updateCategory(rawId, input) {
+    const id = this.#categoryId(rawId);
+    if (!(await this.repo.findCategory(id))) throw new NotFoundError('Categoría no encontrada');
+    const data = validateCategory(input);
+    await this.#assertValidParent(id, data.parentId);
+    return this.repo.updateCategory(id, data);
+  }
+
+  // RF02 (Entrega 4): eliminar una categoría. Solo si no tiene productos (ni dados
+  // de baja, que conservan su historial) ni subcategorías.
+  async deleteCategory(rawId) {
+    const id = this.#categoryId(rawId);
+    if (!(await this.repo.findCategory(id))) throw new NotFoundError('Categoría no encontrada');
+    const [products, children] = await Promise.all([
+      this.repo.countProductsInCategory(id),
+      this.repo.countSubcategories(id),
+    ]);
+    if (products > 0) {
+      throw new ConflictError(`La categoría tiene ${products} producto(s); muévalos a otra categoría antes de eliminarla`, { field: 'products', count: products });
+    }
+    if (children > 0) {
+      throw new ConflictError(`La categoría tiene ${children} subcategoría(s); elimínelas o muévalas primero`, { field: 'subcategories', count: children });
+    }
+    await this.repo.deleteCategory(id);
   }
 
   // ---------------- Internos ----------------
+
+  // Un solo nivel de subcategorías: el padre debe existir, no puede ser la misma
+  // categoría, debe ser una categoría principal, y una categoría que ya tiene
+  // subcategorías no puede volverse subcategoría.
+  async #assertValidParent(id, parentId) {
+    if (parentId === null) return;
+    const problem = (msg) => new ValidationError('Datos de la categoría inválidos', [`parentId: ${msg}`]);
+    if (id !== null && parentId === id) throw problem('una categoría no puede ser su propia categoría padre');
+    const parent = await this.repo.findCategory(parentId);
+    if (!parent) throw problem(`la categoría ${parentId} no existe`);
+    if (parent.parentId !== null) throw problem('solo se permite un nivel: la categoría padre debe ser una categoría principal');
+    if (id !== null && (await this.repo.countSubcategories(id)) > 0) {
+      throw problem('esta categoría tiene subcategorías, así que no puede ser subcategoría de otra');
+    }
+  }
+
+  #categoryId(value) {
+    const id = Number(value);
+    if (!Number.isInteger(id) || id <= 0) throw new ValidationError('El id de la categoría debe ser un entero positivo');
+    return id;
+  }
 
   async #assertCategoryExists(categoryId) {
     if (!(await this.repo.categoryExists(categoryId))) {
