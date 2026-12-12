@@ -186,7 +186,7 @@ export default function HomePage() {
               {orders.data.map((o) => (
                 <li key={o.id}>
                   <Coupon as="article" tab={o.orderNumber} tone={o.status === 'CANCELLED' ? 'void' : undefined} stub={<Stamp status={o.status} />} stubWidth="128px" className="order-coupon">
-                    <p className="cell-title">{o.supplier?.name || 'Proveedor'}</p>
+                    <p className="cell-title">{o.supplier?.businessName || o.supplier?.name || 'Proveedor'}</p>
                     <p className="mute order-meta">
                       {ORDER_NOTE[o.status]} · {formatDate(o.createdAt)}
                     </p>
