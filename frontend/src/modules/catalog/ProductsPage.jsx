@@ -13,7 +13,7 @@ import { EmptyNote, ErrorNote, Skeleton } from '../../components/states.jsx';
 import { formatCOP, formatDate, formatNumber } from '../../lib/format.js';
 import { apiProblems, BARCODE_RE, SKU_RE } from '../../lib/validation.js';
 import { loadAllPages } from '../../lib/inventory.js';
-import CategoriesDialog, { categoryLabel } from './CategoriesDialog.jsx';
+import CategoriesDialog, { categoryTree } from './CategoriesDialog.jsx';
 import './catalog.css';
 
 const PAGE_SIZE = 20;
@@ -122,11 +122,18 @@ export default function ProductsPage() {
             </label>
             <select id="p-cat" className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
               <option value="">Todas</option>
-              {categories.data?.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {categoryLabel(c)}
-                </option>
-              ))}
+              {/* Elegir una categoría principal incluye sus subcategorías (filtro del servicio). */}
+              {categoryTree(categories.data).map((p) => [
+                <option key={p.id} value={String(p.id)}>
+                  {p.children.length ? `${p.name} (todas)` : p.name}
+                </option>,
+                ...p.children.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {'\u00a0\u00a0\u00a0'}
+                    {c.name}
+                  </option>
+                )),
+              ])}
             </select>
           </div>
           <div className="field">
@@ -197,7 +204,7 @@ export default function ProductsPage() {
                       </button>
                     </td>
                     <td className="mono-ish">{p.barcode}</td>
-                    <td>{p.categoryName || '—'}</td>
+                    <td>{categoryPath(categories.data, p)}</td>
                     <td>
                       <SupplierCell info={supplierInfo(suppliers.data, p.supplierId)} />
                     </td>
@@ -226,6 +233,7 @@ export default function ProductsPage() {
       <ProductDetail
         product={viewing}
         suppliers={suppliers.data}
+        categories={categories.data}
         isAdmin={isAdmin}
         onClose={() => setViewing(null)}
         onEdit={(p) => {
@@ -281,6 +289,13 @@ export default function ProductsPage() {
   );
 }
 
+// "Computadores › Portátiles": la ruta completa de la categoría del producto.
+function categoryPath(categories, p) {
+  const c = categories?.find((x) => x.id === p.categoryId);
+  if (!c) return p.categoryName || '—';
+  return c.parentName ? `${c.parentName} › ${c.name}` : c.name;
+}
+
 function SupplierCell({ info }) {
   if (!info) return <span className="mute">Sin proveedor</span>;
   return (
@@ -311,7 +326,7 @@ export function Pager({ page, pages, total, onPage, noun }) {
 }
 
 // Detalle: especificaciones (GET /products/{id}) + saldo en las dos bodegas (GET /stock/{id}).
-function ProductDetail({ product, suppliers, isAdmin, onClose, onEdit, onRetire, onReactivated }) {
+function ProductDetail({ product, suppliers, categories, isAdmin, onClose, onEdit, onRetire, onReactivated }) {
   const notify = useToast();
   const detail = useApi(() => (product ? api.get(`/products/${product.id}`) : Promise.resolve(null)), [product?.id]);
   const stock = useApi(() => (product ? api.get(`/stock/${product.id}`) : Promise.resolve(null)), [product?.id]);
@@ -370,7 +385,7 @@ function ProductDetail({ product, suppliers, isAdmin, onClose, onEdit, onRetire,
           <dl className="facts">
             <div>
               <dt className="caps">Categoría</dt>
-              <dd>{p.categoryName || '—'}</dd>
+              <dd>{categoryPath(categories, p)}</dd>
             </div>
             <div>
               <dt className="caps">Proveedor</dt>
@@ -608,11 +623,22 @@ function ProductForm({ product, categories, suppliers, onClose, onSaved }) {
                 onChange={(e) => (e.target.value === '__new' ? setNewCategory('') : set('categoryId')(e))}
               >
                 <option value="">Elige una</option>
-                {categories.data?.map((c) => (
-                  <option key={c.id} value={String(c.id)}>
-                    {categoryLabel(c)}
-                  </option>
-                ))}
+                {/* El producto va en una subcategoría: las principales con hijas son solo grupos. */}
+                {categoryTree(categories.data).map((p) =>
+                  p.children.length ? (
+                    <optgroup key={p.id} label={p.name}>
+                      {p.children.map((c) => (
+                        <option key={c.id} value={String(c.id)}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : (
+                    <option key={p.id} value={String(p.id)}>
+                      {p.name}
+                    </option>
+                  ),
+                )}
                 <option value="__new">+ Nueva categoría…</option>
               </select>
             ) : (

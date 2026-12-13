@@ -9,6 +9,17 @@ import { apiProblems } from '../../lib/validation.js';
 // Nombre para mostrar en listas: "Computadores › Portátiles" si es subcategoría.
 export const categoryLabel = (c) => (c.parentName ? `${c.parentName} › ${c.name}` : c.name);
 
+// Árbol de un nivel a partir de la lista plana de GET /categories:
+// [{ ...principal, children: [subcategorías] }], en orden alfabético.
+export function categoryTree(list) {
+  const all = list || []; // null mientras GET /categories carga
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es');
+  return all
+    .filter((c) => c.parentId === null || c.parentId === undefined)
+    .sort(byName)
+    .map((p) => ({ ...p, children: all.filter((c) => c.parentId === p.id).sort(byName) }));
+}
+
 const EMPTY = { name: '', description: '', parentId: '' };
 
 // RF02 (Entrega 4): gestión de categorías y subcategorías (solo ADMIN).

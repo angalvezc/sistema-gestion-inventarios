@@ -84,7 +84,10 @@ async function main() {
 
   section('2. Catálogo, proveedor y proveedor principal del producto (RF02, RF08)');
   const categories = await call('GET', '/categories', { token: admin });
-  const computers = (categories.body || []).find((c) => c.name === 'Computadores');
+  // Los productos van en una subcategoría (Computadores › Portátiles); si la base es
+  // anterior al árbol, se usa Computadores.
+  const computers = (categories.body || []).find((c) => c.name === 'Portátiles')
+    || (categories.body || []).find((c) => c.name === 'Computadores');
   const sku = `E2E-${run}`;
   const product = await call('POST', '/products', { token: admin, body: {
     sku, barcode: `770${run}00`.slice(0, 13), name: `Portátil de prueba ${run}`, categoryId: computers.id,
@@ -114,6 +117,14 @@ async function main() {
   check('un proveedor inexistente es rechazado (400)', ghost.status === 400, ghost.body);
   const opEdit = await call('PUT', `/products/${productId}`, { token: operator, body: { ...productBody, supplierId: null } });
   check('el OPERARIO no puede cambiar el proveedor de un producto (403)', opEdit.status === 403, opEdit.body);
+  const parentCat = (categories.body || []).find((c) => c.id === computers.parentId);
+  if (parentCat) {
+    const generic = await call('PUT', `/products/${productId}`, { token: admin, body: { ...productBody, categoryId: parentCat.id } });
+    check(`un producto no puede quedar en la categoría principal "${parentCat.name}" (400)`, generic.status === 400, generic.body);
+    const byParent = await call('GET', `/products?categoryId=${parentCat.id}&size=100`, { token: operator });
+    check(`filtrar por "${parentCat.name}" incluye los productos de sus subcategorías`,
+      byParent.status === 200 && byParent.body.content.some((p) => p.id === productId), byParent.body);
+  }
 
   section('3. Orden de compra (RF09)');
   const order = await call('POST', '/purchases/orders', { token: admin, body: {

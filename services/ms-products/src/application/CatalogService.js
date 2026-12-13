@@ -135,9 +135,17 @@ class CatalogService {
     }
   }
 
+  // El producto va en una categoría hoja: si la categoría tiene subcategorías, hay que
+  // elegir una de ellas (Computadores no, Computadores › Portátiles sí).
   async #assertCategoryExists(categoryId) {
-    if (!(await this.repo.categoryExists(categoryId))) {
+    const category = await this.repo.findCategory(categoryId);
+    if (!category) {
       throw new ValidationError('Datos del producto inválidos', [`categoryId: la categoría ${categoryId} no existe`]);
+    }
+    if ((await this.repo.countSubcategories(categoryId)) > 0) {
+      throw new ValidationError('Datos del producto inválidos', [
+        `categoryId: "${category.name}" tiene subcategorías; elige la subcategoría que corresponde al producto`,
+      ]);
     }
   }
 

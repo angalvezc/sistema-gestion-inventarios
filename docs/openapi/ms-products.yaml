@@ -26,6 +26,7 @@ paths:
             type: string
         - name: categoryId
           in: query
+          description: Categoría o subcategoría; una categoría principal incluye los productos de sus subcategorías
           schema:
             type: integer
         - name: supplierId
@@ -350,6 +351,7 @@ components:
           maxLength: 500
         categoryId:
           type: integer
+          description: Debe ser una categoría sin subcategorías (400 si se envía una categoría principal que las tiene)
         basePrice:
           type: number
           format: float

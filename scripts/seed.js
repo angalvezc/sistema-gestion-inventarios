@@ -250,18 +250,37 @@ async function seedCatalog(adminToken, suppliersByKey) {
   const existingCats = must(catRes, 200, 'listar categorías');
   const catByName = new Map(existingCats.map((c) => [c.name.toLowerCase(), c]));
 
-  for (const c of CATEGORIES) {
-    if (catByName.has(c.name.toLowerCase())) {
-      logSkipped(`Categoría "${c.name}"`);
-      continue;
+  // Árbol de un nivel: primero las principales, luego sus subcategorías con parentId.
+  // En una base existente se crean las que falten y se corrige padre o descripción.
+  const ensureCategory = async (c, parent) => {
+    const parentId = parent ? parent.id : null;
+    const current = catByName.get(c.name.toLowerCase());
+    if (!current) {
+      const res = await call('POST', '/categories', {
+        token: adminToken,
+        body: { name: c.name, description: c.description, parentId },
+      });
+      const created = must(res, 201, `crear categoría ${c.name}`);
+      catByName.set(c.name.toLowerCase(), created);
+      logCreated(`Categoría "${parent ? `${parent.name} › ` : ''}${c.name}"`);
+      return created;
     }
-    const res = await call('POST', '/categories', {
-      token: adminToken,
-      body: { name: c.name, description: c.description },
-    });
-    const created = must(res, 201, `crear categoría ${c.name}`);
-    catByName.set(c.name.toLowerCase(), created);
-    logCreated(`Categoría "${c.name}"`);
+    if ((current.parentId ?? null) !== parentId || (current.description || '') !== c.description) {
+      const res = await call('PUT', `/categories/${current.id}`, {
+        token: adminToken,
+        body: { name: c.name, description: c.description, parentId },
+      });
+      const updated = must(res, 200, `actualizar categoría ${c.name}`);
+      catByName.set(c.name.toLowerCase(), updated);
+      logAction(`Categoría "${parent ? `${parent.name} › ` : ''}${c.name}" actualizada`);
+      return updated;
+    }
+    logSkipped(`Categoría "${c.name}"`);
+    return current;
+  };
+  for (const c of CATEGORIES) {
+    const parent = await ensureCategory(c, null);
+    for (const child of c.children || []) await ensureCategory(child, parent);
   }
 
   const existingProducts = await fetchAllPages('/products', { token: adminToken, query: { active: 'all' } });
@@ -275,6 +294,11 @@ async function seedCatalog(adminToken, suppliersByKey) {
     if (p.supplier && !supplier) throw new Error(`Proveedor "${p.supplier}" no encontrado para ${p.sku}`);
 
     const existingProduct = productsBySku.get(p.sku.toUpperCase());
+    // Bases sembradas antes del árbol: el producto está en la categoría principal.
+    if (existingProduct && existingProduct.categoryId !== category.id) {
+      await moveToCategory(adminToken, existingProduct, category);
+      logAction(`${p.sku} · categoría: ${category.parentName ? `${category.parentName} › ` : ''}${category.name}`);
+    }
     if (existingProduct) {
       // Bases sembradas antes de la Entrega 4: el producto existe pero sin proveedor.
       if (supplier && !existingProduct.supplierId) {
@@ -347,6 +371,30 @@ async function seedSuppliers(adminToken) {
 // Asigna el proveedor principal a un producto ya existente. ms-products solo acepta
 // proveedores activos: si es uno de los que el seed da de baja (paso 9), se reactiva
 // un momento y el paso 9 lo vuelve a dar de baja, igual que con las órdenes históricas.
+// Mueve un producto existente a su subcategoría (PUT completo; sin supplierId para
+// conservar el proveedor que ya tenga).
+async function moveToCategory(adminToken, product, category) {
+  const detail = must(await call('GET', `/products/${product.id}`, { token: adminToken }), 200, `leer producto ${product.sku}`);
+  must(
+    await call('PUT', `/products/${product.id}`, {
+      token: adminToken,
+      body: {
+        sku: detail.sku,
+        barcode: detail.barcode,
+        name: detail.name,
+        description: detail.description || undefined,
+        categoryId: category.id,
+        basePrice: detail.basePrice,
+        unit: detail.unit,
+        specs: detail.specs || [],
+      },
+    }),
+    200,
+    `mover ${product.sku} a ${category.name}`,
+  );
+  product.categoryId = category.id;
+}
+
 async function assignSupplier(adminToken, product, supplier) {
   await ensureActiveForHistoricalOrder(adminToken, supplier, [], new Map());
   const detail = must(await call('GET', `/products/${product.id}`, { token: adminToken }), 200, `leer producto ${product.sku}`);
