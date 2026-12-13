@@ -91,17 +91,20 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <div className="dash-grid">
-        <Coupon tab="Unidades por bodega">
-          {metrics.loading && <Skeleton lines={2} />}
-          {m && <WarehouseBars rows={m.unitsByWarehouse} warehouses={warehouses.data} />}
-          {m && <p className="hint dash-footnote">Actualizado {formatDateTime(m.generatedAt)}</p>}
-        </Coupon>
+      <div className={`dash-grid ${seesKardex ? '' : 'dash-grid-single'}`}>
+        {/* Columna izquierda: existencias y rotación (RF11/RF14) */}
+        <div className="dash-col">
+          <Coupon tab="Unidades por bodega">
+            {metrics.loading && <Skeleton lines={2} />}
+            {m && <WarehouseBars rows={m.unitsByWarehouse} warehouses={warehouses.data} />}
+            {m && <p className="hint dash-footnote">Actualizado {formatDateTime(m.generatedAt)}</p>}
+          </Coupon>
 
-        <Coupon tab={`Rotación · últimos ${m?.rotation?.days ?? 30} días`}>
-          {metrics.loading && <Skeleton lines={4} />}
-          {m && <Rotation rotation={m.rotation} />}
-        </Coupon>
+          <Coupon tab={`Rotación · últimos ${m?.rotation?.days ?? 30} días`}>
+            {metrics.loading && <Skeleton lines={4} />}
+            {m && <Rotation rotation={m.rotation} />}
+          </Coupon>
+        </div>
 
         {seesKardex && (
           <Coupon
@@ -142,38 +145,55 @@ export default function DashboardPage() {
 // (salidas) en los últimos 30 días. Los calcula ms-returns-audit desde el Kardex.
 function Rotation({ rotation }) {
   if (!rotation) return <EmptyNote>Sin datos de rotación.</EmptyNote>;
-  const name = (p) => p.name || p.sku || 'Producto';
   return (
-    <div className="rotation">
-      <h3 className="rotation-title caps">Mayor rotación</h3>
-      {rotation.highest.length === 0 ? (
-        <EmptyNote>No hubo salidas en este periodo.</EmptyNote>
-      ) : (
-        <ol className="rotation-list">
-          {rotation.highest.map((p) => (
-            <li key={`h-${p.productId}`}>
-              <span className="cell-title">{name(p)}</span>
-              <span className="rotation-qty">{formatNumber(p.unitsOut)} desp.</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <h3 className="rotation-title caps">Menor rotación (con existencias)</h3>
-      {rotation.lowest.length === 0 ? (
-        <EmptyNote>No hay otros productos con existencias.</EmptyNote>
-      ) : (
-        <ol className="rotation-list">
-          {rotation.lowest.map((p) => (
-            <li key={`l-${p.productId}`}>
-              <span className="cell-title">{name(p)}</span>
-              <span className="rotation-qty">
-                {formatNumber(p.unitsOut)} desp. · {formatNumber(p.stock)} en bodega
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+    <div className="rotation-grid">
+      <RotationList
+        title="Mayor rotación"
+        hint="unidades despachadas"
+        items={rotation.highest}
+        empty="No hubo salidas en este periodo."
+        tone="carbon"
+      />
+      <RotationList
+        title="Menor rotación"
+        hint="con existencias"
+        items={rotation.lowest}
+        empty="No hay otros productos con existencias."
+        tone="mute"
+      />
     </div>
+  );
+}
+
+// Lista ordenada con una barra por producto: la barra mide las unidades
+// despachadas frente al máximo de la lista (misma lectura que "Unidades por bodega").
+function RotationList({ title, hint, items, empty, tone }) {
+  const max = Math.max(1, ...items.map((p) => p.unitsOut));
+  return (
+    <section className="rotation-col" aria-label={title}>
+      <header className="rotation-head">
+        <span className="caps rotation-title">{title}</span>
+        <span className="mute rotation-hint">{hint}</span>
+      </header>
+      {items.length === 0 ? (
+        <EmptyNote>{empty}</EmptyNote>
+      ) : (
+        <ol className="rotation-list">
+          {items.map((p, i) => (
+            <li key={p.productId} title={`${p.sku || ''} · ${formatNumber(p.stock)} en bodega`}>
+              <span className="rotation-rank">{i + 1}</span>
+              <div className="rotation-what">
+                <span className="rotation-name">{p.name || p.sku || 'Producto'}</span>
+                <span className="rotation-track" aria-hidden="true">
+                  <span className={`rotation-fill rotation-${tone}`} style={{ width: `${(p.unitsOut / max) * 100}%` }} />
+                </span>
+              </div>
+              <span className="rotation-qty">{formatNumber(p.unitsOut)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
