@@ -15,8 +15,8 @@ Este documento reúne en un solo lugar las bitácoras de IA de las cuatro entreg
 | 1 | Investigación y fundamentación | 19/09/2026 - 28/09/2026 | 6 | Gemini, NotebookLM | [Entrega1_Fundamentacion.md](../Entrega1/Entrega1_Fundamentacion.md) |
 | 2 | Diseño y arquitectura | 16/10/2026 - 26/10/2026 | 13 | Claude, Gemini | [Entrega2_Diseno_Arquitectura.md](../Entrega2/Entrega2_Diseno_Arquitectura.md) |
 | 3 | Implementación e integración | 19/11/2026 - 22/11/2026 | 19 | Claude | [Entrega3_Bitacora_IA.md](../Entrega3/Entrega3_Bitacora_IA.md) |
-| 4 | Cierre y sustentación final | 05/12/2026 - 08/12/2026 | 22 | Claude | Este documento (sección Entrega 4) |
-| **Total** | | | **60** | | |
+| 4 | Cierre y sustentación final | 05/12/2026 - 12/12/2026 | 27 | Claude | Este documento (sección Entrega 4) |
+| **Total** | | | **65** | | |
 
 ## Entrega 1: Investigación y fundamentación
 
@@ -79,7 +79,7 @@ Este documento reúne en un solo lugar las bitácoras de IA de las cuatro entreg
 
 ## Entrega 4: Cierre y sustentación final
 
-**Periodo cubierto:** 05/12/2026 - 08/12/2026
+**Periodo cubierto:** 05/12/2026 - 12/12/2026
 
 | Fecha | Integrante | Herramienta de IA | Tarea / Actividad Apoyada | Prompt Utilizado (Resumen) | Nivel de Intervención Humana | Resultado / Aprendizaje |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -105,6 +105,11 @@ Este documento reúne en un solo lugar las bitácoras de IA de las cuatro entreg
 | 08/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Corrección de la detección de Calico en deploy.sh. | Al desplegar en el Ubuntu de Mariana, deploy.sh dice que no detecta Calico, pero minikube lo instaló y los pods tienen IP de Calico. | Medio | El script de la IA buscaba Calico solo en kube-system, y esta versión de minikube lo instala en calico-system. Ahora busca el DaemonSet calico-node en todos los namespaces y reintenta 30 s. Aprendizaje: lo que genera la IA se debe probar en el entorno real, no solo revisar su sintaxis. |
 | 08/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Botón para mostrar u ocultar la contraseña en el cambio y la recuperación de contraseña. | En el cambio de contraseña pon una opción para ver u ocultar la contraseña nueva. | Bajo | Se creó el componente PasswordInput con un botón de ojo, accesible para lectores de pantalla (aria-label y aria-pressed), sin librerías nuevas, y se usó en ambas pantallas. |
 | 08/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Bitácora de IA de la Entrega 4 y reflexión final. | Diligencia la bitácora de la entrega 4 igual que las anteriores, con las fechas desde los primeros commits de esta entrega hasta los últimos. | Medio | Se armó a partir del historial de commits. El equipo revisó cada fila contra sus conversaciones reales, ajustó los prompts y escribió la reflexión final con sus propias conclusiones. |
+| 12/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Revisión de los 14 RF y 16 RNF del enunciado contra el repositorio, con estado y costo de cerrar cada requisito parcial. | Revisa cada RF y RNF del enunciado, arma una tabla con cumple, parcial o no cumple y dónde se demuestra, y estima cuánto cuesta cerrar los que fallan. | Medio | Se identificaron 8 RF parciales; el equipo decidió cerrar primero los de menor costo (RF02, RF04, RF08, RF11 y RF14) y después el proveedor por producto. |
+| 12/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Cierre de RF incompletos: edición y borrado de categorías con subcategorías (RF02), movimiento de ajuste (RF04), logout con revocación del refresh token (RF08) y rotación de productos en el dashboard (RF11, RF14). | Implementa rotación, edición y borrado de categorías, ajuste de inventario y logout que revoque el token, sin commit. | Medio | Se agregaron dos migraciones, el endpoint POST /auth/logout, Ajuste + y Ajuste − con motivo obligatorio y sin saldo negativo, la tarjeta de rotación de 30 días calculada desde el Kardex, y se actualizaron OpenAPI y rutas del gateway. |
+| 12/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Reorganización de la página de Métricas: unidades por bodega y rotación compacta en una columna, últimos movimientos al lado (RF12). | Ajusta la página de Métricas para que bodegas y rotación queden a la izquierda y los últimos movimientos a la derecha. | Bajo | Se reescribieron DashboardPage.jsx y audit.css, se reconstruyó la imagen del frontend y se verificó el despliegue en minikube. |
+| 12/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Proveedor principal por producto: migración, validación contra ms-suppliers, filtro por proveedor, NetworkPolicy y pantallas de productos, proveedores y órdenes. | Asocia proveedores a productos; primero evalúa qué funcionalidades y procesos cambian y luego impleméntalo y pruébalo. | Medio | Se eligió un solo proveedor principal en lugar de muchos a muchos por alcance. Se agregó la migración 003, la regla de red ms-products → ms-suppliers y el filtro supplierId; flujo-completo pasó 32 de 32. |
+| 12/12/2026 | Andrés Felipe Gálvez Carmona | Claude | Árbol de categorías y subcategorías coherente con el catálogo y prueba de punta a punta del sistema. | Organiza categorías y subcategorías de forma profesional y correlacionada, y vuelve a probar todo. | Medio | Se definieron 7 categorías principales y 20 subcategorías, se reasignaron los productos en el seed y en el clúster, se bloqueó asignar productos a categorías principales y se corrigió un fallo de carga en la página de Productos; flujo-completo pasó 34 de 34. |
 
 ## Reflexión final del proyecto
 

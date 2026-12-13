@@ -82,17 +82,19 @@ flowchart TB
 | frontend | React + Vite, servido con Node.js | Interfaz web; solo habla con el gateway | — | 2 |
 | api-gateway | Laravel 12 (PHP 8.3, Apache) | Único punto de entrada: enrutamiento, validación JWT, permisos por rol, rate limiting | — | 2 a 4 (HPA 70 % CPU) |
 | ms-auth-users | Node.js 20 + Express | Login, refresh, recuperación y cambio de contraseña, usuarios y roles | db_auth | 2 a 5 (HPA 70 % CPU) |
-| ms-products | Node.js 20 + Express | Catálogo: productos, SKU, código de barras, categorías | db_products | 2 a 4 |
+| ms-products | Node.js 20 + Express | Catálogo: productos, SKU, código de barras, categorías con subcategorías y proveedor principal por producto | db_products | 2 a 4 |
 | ms-inventory-stock | Node.js 20 + Express | Saldos por bodega, entradas, salidas, transferencias, alertas de stock bajo | db_stock | 2 a 6 (HPA 60 % CPU) |
 | ms-suppliers | Node.js 20 + Express | Proveedores (NIT con dígito de verificación), contactos | db_suppliers | 2 a 3 |
 | ms-purchases | Node.js 20 + Express | Órdenes de compra: borrador, aprobada, recibida, cancelada | db_purchases | 2 a 4 |
-| ms-returns-audit | Node.js 20 + Express | Kardex inalterable (cadena de hashes), devoluciones, métricas del dashboard | db_audit | 2 a 3 |
+| ms-returns-audit | Node.js 20 + Express | Kardex inalterable (cadena de hashes), devoluciones, métricas del dashboard (incluida la rotación de productos) | db_audit | 2 a 3 |
 | RabbitMQ | RabbitMQ 3.13 | Eventos de dominio entre servicios | — | 1 (StatefulSet) |
 | Bases de datos | PostgreSQL 16 | Una por microservicio (Database-per-Service) | — | 1 cada una (StatefulSet + PVC 1 Gi) |
 
 ### 1.2 Decisiones de arquitectura
 
 - **Database-per-Service (RNF02):** ningún servicio lee la base de otro; los datos ajenos se piden por REST o llegan por eventos.
+- **Proveedor principal por producto:** ms-products guarda solo el `supplier_id` (sin llave foránea, por RNF02) y valida por REST contra ms-suppliers que el proveedor exista y esté activo; si ms-suppliers no responde, el cambio de proveedor devuelve 503. La NetworkPolicy de ms-suppliers admite tráfico de ms-products para esta validación. El listado de productos se filtra con `?supplierId=`.
+- **Categorías jerárquicas:** un nivel de subcategorías; los productos solo se asignan a subcategorías (400 si se elige una categoría principal) y una categoría con subcategorías no se puede eliminar (409). El filtro por una categoría principal incluye sus subcategorías.
 - **Arquitectura hexagonal (RNF11):** cada servicio separa dominio, casos de uso y adaptadores (HTTP, PostgreSQL, RabbitMQ).
 - **Comunicación:** REST síncrono para consultas que necesitan respuesta inmediata (validar producto y proveedor al crear una orden); eventos asíncronos con RabbitMQ para lo que modifica otro dominio (recepción de compra → stock → Kardex).
 - **Patrón Outbox y consumidores idempotentes:** los eventos se guardan en la misma transacción que el cambio y se publican después; un evento repetido no se aplica dos veces. Si RabbitMQ cae, el stock sigue operando (RNF09).
