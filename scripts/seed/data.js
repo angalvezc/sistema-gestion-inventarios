@@ -210,6 +210,8 @@ const SUPPLIERS = [
 ];
 
 // ---------------- 4. Catálogo de productos (RF02) ----------------
+// supplier: proveedor principal de cada producto (Entrega 4), tomado de las órdenes de compra
+// de ejemplo; los que no tienen órdenes se asignan al mayorista de su línea.
 const PRODUCTS = [
   // Computadores
   {
@@ -218,6 +220,7 @@ const PRODUCTS = [
     name: 'Portátil Lenovo ThinkPad T14 Gen 5 Core Ultra 7',
     description: 'Equipo corporativo ultraliviano de 14 pulgadas WUXGA IPS con procesador Intel Core Ultra 7 155U, chasis certificado MIL-STD-810H y Windows 11 Pro.',
     category: 'Computadores',
+    supplier: 'ingram', // proveedor principal (key de SUPPLIERS)
     basePrice: 5490000,
     unit: 'UND',
     active: true,
@@ -234,6 +237,7 @@ const PRODUCTS = [
     name: 'Apple MacBook Pro 14" Chip M3 Pro 18GB / 512GB',
     description: 'Estación móvil para desarrollo de software e ingeniería multimedia con pantalla Liquid Retina XDR y autonomía de hasta 18 horas.',
     category: 'Computadores',
+    supplier: 'ingram', // proveedor principal (key de SUPPLIERS)
     basePrice: 9890000,
     unit: 'UND',
     active: true,
@@ -250,6 +254,7 @@ const PRODUCTS = [
     name: 'Computador Dell OptiPlex 7020 Micro Core i7-14700T',
     description: 'Mini PC empresarial de bajo consumo ideal para puestos administrativos, consultorios clínicos y puntos de atención.',
     category: 'Computadores',
+    supplier: 'nexsys', // proveedor principal (key de SUPPLIERS)
     basePrice: 3650000,
     unit: 'UND',
     active: true,
@@ -266,6 +271,7 @@ const PRODUCTS = [
     name: 'Servidor HPE ProLiant ML30 Gen11 Xeon E-2434',
     description: 'Servidor en torre para sucursales y pymes con gestión remota HPE iLO 6, memoria ECC y bahías hot-plug redundantes.',
     category: 'Computadores',
+    supplier: 'nexsys', // proveedor principal (key de SUPPLIERS)
     basePrice: 11900000,
     unit: 'UND',
     active: true,
@@ -282,6 +288,7 @@ const PRODUCTS = [
     name: 'Portátil Lenovo IdeaPad 3 15ITL6 Core i3 Gen 11',
     description: 'Referencia de generación anterior retirada del portafolio comercial activo; sustituida por línea corporativa Gen 5.',
     category: 'Computadores',
+    supplier: 'valleInactivo', // proveedor principal (key de SUPPLIERS)
     basePrice: 1890000,
     unit: 'UND',
     active: false, // Dado de baja
@@ -299,6 +306,7 @@ const PRODUCTS = [
     name: 'Monitor Dell UltraSharp 27" 4K USB-C Hub (U2723QE)',
     description: 'Monitor profesional 4K UHD con tecnología IPS Black, concentrador RJ45 + USB-C de 90W Power Delivery y KVM integrado.',
     category: 'Monitores y Video',
+    supplier: 'nexsys', // proveedor principal (key de SUPPLIERS)
     basePrice: 2790000,
     unit: 'UND',
     active: true,
@@ -314,6 +322,7 @@ const PRODUCTS = [
     name: 'Monitor Curvo LG UltraWide 34" WQHD IPS USB-C',
     description: 'Pantalla panorámica 21:9 curva diseñada para analistas financieros, centros de monitoreo NOC y estaciones multitarea.',
     category: 'Monitores y Video',
+    supplier: 'ingram', // proveedor principal (key de SUPPLIERS)
     basePrice: 2450000,
     unit: 'UND',
     active: true,
@@ -329,6 +338,7 @@ const PRODUCTS = [
     name: 'Monitor ASUS ProArt Display PA248QV 24.1" Calman Verified',
     description: 'Monitor calibrado de fábrica (Delta E < 2) con proporción 16:10 WUXGA para estudios de diseño, arquitectura y fotografía.',
     category: 'Monitores y Video',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 1380000,
     unit: 'UND',
     active: true,
@@ -346,6 +356,7 @@ const PRODUCTS = [
     name: 'Mouse Inalámbrico Logitech MX Master 3S Grafito',
     description: 'Mouse ergonómico de precisión 8000 DPI con clicks silenciosos Quiet Click, rueda electromagnética MagSpeed y receptor Logi Bolt.',
     category: 'Periféricos',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 489000,
     unit: 'UND',
     active: true,
@@ -361,6 +372,7 @@ const PRODUCTS = [
     name: 'Teclado Mecánico Keychron K8 Pro QMK/VIA Español ISO',
     description: 'Teclado TKL inalámbrico y cableado con distribución en español, switches Gateron G Pro Brown táctiles y espuma acústica.',
     category: 'Periféricos',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 560000,
     unit: 'UND',
     active: true,
@@ -376,6 +388,7 @@ const PRODUCTS = [
     name: 'Diadema Inalámbrica Jabra Evolve2 65 UC Stereo USB-A',
     description: 'Auriculares profesionales para contact center y trabajo híbrido con cancelación pasiva de ruido, busylight 360° y 37 h de batería.',
     category: 'Periféricos',
+    supplier: 'licencias', // proveedor principal (key de SUPPLIERS)
     basePrice: 920000,
     unit: 'UND',
     active: true,
@@ -391,6 +404,7 @@ const PRODUCTS = [
     name: 'Lector Inalámbrico 2D Honeywell Voyager XP 1472g',
     description: 'Escáner industrial de códigos de barras 1D/2D y QR para operación en bodega, recepción de mercancía y punto de venta.',
     category: 'Periféricos',
+    supplier: 'licencias', // proveedor principal (key de SUPPLIERS)
     basePrice: 840000,
     unit: 'UND',
     active: true,
@@ -408,6 +422,7 @@ const PRODUCTS = [
     name: 'Router Empresarial MikroTik RB5009UG+S+IN SFP+ 10G',
     description: 'Router multicore ARM64 de alto desempeño con puerto 2.5G Ethernet, jaula SFP+ 10Gbps y RouterOS v7 Nivel 5.',
     category: 'Redes',
+    supplier: 'redesAndinas', // proveedor principal (key de SUPPLIERS)
     basePrice: 1190000,
     unit: 'UND',
     active: true,
@@ -423,6 +438,7 @@ const PRODUCTS = [
     name: 'Access Point Wi-Fi 6 Ubiquiti UniFi U6 Pro Dual-Band',
     description: 'Punto de acceso empresarial PoE de alta densidad capaz de soportar más de 300 clientes concurrentes con tasa agregada de 5.3 Gbps.',
     category: 'Redes',
+    supplier: 'redesAndinas', // proveedor principal (key de SUPPLIERS)
     basePrice: 890000,
     unit: 'UND',
     active: true,
@@ -438,6 +454,7 @@ const PRODUCTS = [
     name: 'Switch Administrable Cisco Business CBS250-24T-4G',
     description: 'Switch inteligente Capa 2/3 estático de 24 puertos Gigabit Ethernet más 4 uplinks SFP de fibra óptica.',
     category: 'Redes',
+    supplier: 'redesAndinas', // proveedor principal (key de SUPPLIERS)
     basePrice: 2150000,
     unit: 'UND',
     active: true,
@@ -453,6 +470,7 @@ const PRODUCTS = [
     name: 'Bobina Cable UTP Categoría 6 Panduit NetKey 305m Azul',
     description: 'Caja dispensadora Reelex con 305 metros de cable UTP Cat 6 100% cobre sólido 24 AWG certificado CM para cableado estructurado.',
     category: 'Redes',
+    supplier: 'redesAndinas', // proveedor principal (key de SUPPLIERS)
     basePrice: 780000,
     unit: 'CAJA',
     active: true,
@@ -468,6 +486,7 @@ const PRODUCTS = [
     name: 'Caja x24 Patch Cords UTP Cat 6A Panduit 2.1m Certificados',
     description: 'Caja máster de 24 latiguillos certificados 10GBASE-T para cuartos de telecomunicaciones y racks de distribución.',
     category: 'Redes',
+    supplier: 'redesAndinas', // proveedor principal (key de SUPPLIERS)
     basePrice: 1120000,
     unit: 'CAJA',
     active: true,
@@ -482,6 +501,7 @@ const PRODUCTS = [
     name: 'Switch TP-Link TL-SF1016D 16 Puertos Fast Ethernet 10/100',
     description: 'Conmutador no administrable 10/100 Mbps retirado del catálogo por transición completa a estándar Gigabit.',
     category: 'Redes',
+    supplier: 'valleInactivo', // proveedor principal (key de SUPPLIERS)
     basePrice: 145000,
     unit: 'UND',
     active: false, // Dado de baja
@@ -498,6 +518,7 @@ const PRODUCTS = [
     name: 'Kit Memoria RAM Kingston FURY Beast 32GB (2x16GB) DDR5-6000',
     description: 'Módulos DDR5 de baja latencia CL36 compatibles con perfiles AMD EXPO e Intel XMP 3.0 para estaciones de alto rendimiento.',
     category: 'Componentes',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 640000,
     unit: 'UND',
     active: true,
@@ -513,6 +534,7 @@ const PRODUCTS = [
     name: 'Procesador AMD Ryzen 7 7700X 8 Núcleos / 16 Hilos AM5',
     description: 'Procesador arquitectura Zen 4 de 5 nm hasta 5.4 GHz Boost para estaciones de compilación, CAD y análisis de datos.',
     category: 'Componentes',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 1690000,
     unit: 'UND',
     active: true,
@@ -528,6 +550,7 @@ const PRODUCTS = [
     name: 'Tarjeta de Video ASUS ProArt GeForce RTX 4060 OC 8GB GDDR6',
     description: 'Aceleradora gráfica compacta de 2.5 ranuras optimizada para flujos de creación BIM, Blender, Adobe y renderizado IA.',
     category: 'Componentes',
+    supplier: 'ingram', // proveedor principal (key de SUPPLIERS)
     basePrice: 1950000,
     unit: 'UND',
     active: true,
@@ -543,6 +566,7 @@ const PRODUCTS = [
     name: 'Fuente de Poder Corsair RM750e 750W 80 Plus Gold ATX 3.0',
     description: 'Fuente totalmente modular certificada ATX 3.0 y PCIe 5.0 con condensadores industriales a 105 °C y modo Zero RPM.',
     category: 'Componentes',
+    supplier: 'mps', // proveedor principal (key de SUPPLIERS)
     basePrice: 590000,
     unit: 'UND',
     active: true,
@@ -560,6 +584,7 @@ const PRODUCTS = [
     name: 'Unidad SSD M.2 NVMe Samsung 990 PRO 1TB PCIe 4.0',
     description: 'Unidad de estado sólido empresarial y entusiasta con lecturas secuenciales hasta 7450 MB/s y cifrado AES 256-bit.',
     category: 'Almacenamiento',
+    supplier: 'nexsys', // proveedor principal (key de SUPPLIERS)
     basePrice: 620000,
     unit: 'UND',
     active: true,
@@ -575,6 +600,7 @@ const PRODUCTS = [
     name: 'Disco Duro Seagate IronWolf 8TB SATA 7200RPM Especial NAS',
     description: 'Disco magnético CMR diseñado para operación continua 24/7 en servidores NAS y arreglos RAID empresariales.',
     category: 'Almacenamiento',
+    supplier: 'licencias', // proveedor principal (key de SUPPLIERS)
     basePrice: 1280000,
     unit: 'UND',
     active: true,
@@ -592,6 +618,7 @@ const PRODUCTS = [
     name: 'UPS Interactiva APC Back-UPS Pro 1500VA / 865W AVR LCD',
     description: 'Sistema de alimentación ininterrumpida con regulación automática de voltaje AVR, pantalla LCD de diagnóstico y 10 salidas.',
     category: 'Energía y Protección',
+    supplier: 'energiaCafe', // proveedor principal (key de SUPPLIERS)
     basePrice: 1490000,
     unit: 'UND',
     active: true,
@@ -607,6 +634,7 @@ const PRODUCTS = [
     name: 'Regulador Automático de Voltaje Forza FVR-2202 2200VA',
     description: 'Regulador compacto con protección térmica, supresor de picos para línea eléctrica y 8 tomacorrientes NEMA 5-15R.',
     category: 'Energía y Protección',
+    supplier: 'energiaCafe', // proveedor principal (key de SUPPLIERS)
     basePrice: 235000,
     unit: 'UND',
     active: true,

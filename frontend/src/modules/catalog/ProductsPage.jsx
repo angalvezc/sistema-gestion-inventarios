@@ -12,6 +12,7 @@ import { useToast } from '../../components/Toast.jsx';
 import { EmptyNote, ErrorNote, Skeleton } from '../../components/states.jsx';
 import { formatCOP, formatDate, formatNumber } from '../../lib/format.js';
 import { apiProblems, BARCODE_RE, SKU_RE } from '../../lib/validation.js';
+import { loadAllPages } from '../../lib/inventory.js';
 import CategoriesDialog, { categoryLabel } from './CategoriesDialog.jsx';
 import './catalog.css';
 
@@ -28,29 +29,48 @@ function useDebounced(value, ms = 300) {
   return debounced;
 }
 
+// Nombre del proveedor principal a partir de la lista de ms-suppliers (la base de
+// productos solo guarda su UUID, RNF02). null = el producto no tiene proveedor.
+export function supplierInfo(suppliers, id) {
+  if (!id) return null;
+  const s = suppliers?.find((x) => x.id === id);
+  return { name: s?.businessName || 'Proveedor', active: s ? s.active : true };
+}
+
 // RF02: catálogo de productos (ms-products). Todos consultan; solo ADMIN modifica.
+// Entrega 4: cada producto puede tener un proveedor principal (ms-suppliers).
 export default function ProductsPage() {
   const { role } = useAuth();
   const isAdmin = role === ROLES.ADMIN;
   const notify = useToast();
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [supplierId, setSupplierId] = useState('');
   const [active, setActive] = useState('true');
   const [page, setPage] = useState(0);
   const q = useDebounced(query.trim());
 
   const categories = useApi(() => api.get('/categories'));
+  const suppliers = useApi(() => loadAllPages('/suppliers', { active: 'all' }));
   const [managingCategories, setManagingCategories] = useState(false);
   const list = useApi(
-    () => api.get('/products', { q: q || undefined, categoryId: categoryId || undefined, active, page, size: PAGE_SIZE }),
-    [q, categoryId, active, page],
+    () =>
+      api.get('/products', {
+        q: q || undefined,
+        categoryId: categoryId || undefined,
+        supplierId: supplierId || undefined,
+        active,
+        page,
+        size: PAGE_SIZE,
+      }),
+    [q, categoryId, supplierId, active, page],
   );
   const [viewing, setViewing] = useState(null);
   const [editing, setEditing] = useState(null); // null | 'new' | producto
   const [retiring, setRetiring] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setPage(0), [q, categoryId, active]);
+  useEffect(() => setPage(0), [q, categoryId, supplierId, active]);
 
   const total = list.data?.totalElements ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -89,7 +109,7 @@ export default function ProductsPage() {
       />
 
       <Coupon tab={`Catálogo${list.data ? ` · ${formatNumber(total)}` : ''}`}>
-        <div className="catalog-filters">
+        <div className="catalog-filters catalog-filters-4">
           <div className="field">
             <label htmlFor="p-q" className="caps">
               Buscar
@@ -105,6 +125,20 @@ export default function ProductsPage() {
               {categories.data?.map((c) => (
                 <option key={c.id} value={String(c.id)}>
                   {categoryLabel(c)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="p-sup" className="caps">
+              Proveedor
+            </label>
+            <select id="p-sup" className="input" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+              <option value="">Todos</option>
+              {suppliers.data?.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.businessName}
+                  {s.active ? '' : ' (inactivo)'}
                 </option>
               ))}
             </select>
@@ -129,7 +163,13 @@ export default function ProductsPage() {
         {list.loading && <Skeleton lines={6} />}
         {list.error && <ErrorNote error={list.error} onRetry={list.reload} />}
         {list.data && list.data.content.length === 0 && (
-          <EmptyNote>{q ? `Ningún producto coincide con “${q}”.` : 'No hay productos con estos filtros.'}</EmptyNote>
+          <EmptyNote>
+            {q
+              ? `Ningún producto coincide con “${q}”.`
+              : supplierId
+                ? 'Este proveedor no tiene productos asociados con estos filtros.'
+                : 'No hay productos con estos filtros.'}
+          </EmptyNote>
         )}
         {list.data && list.data.content.length > 0 && (
           <>
@@ -139,6 +179,7 @@ export default function ProductsPage() {
                   <th>Producto</th>
                   <th>Código de barras</th>
                   <th>Categoría</th>
+                  <th>Proveedor</th>
                   <th className="num">Precio base</th>
                   <th>Unidad</th>
                   <th>
@@ -157,6 +198,9 @@ export default function ProductsPage() {
                     </td>
                     <td className="mono-ish">{p.barcode}</td>
                     <td>{p.categoryName || '—'}</td>
+                    <td>
+                      <SupplierCell info={supplierInfo(suppliers.data, p.supplierId)} />
+                    </td>
                     <td className="num carbon">{formatCOP(p.basePrice)}</td>
                     <td>{UNITS[p.unit] || p.unit}</td>
                     <td className="row-actions">
@@ -181,6 +225,7 @@ export default function ProductsPage() {
 
       <ProductDetail
         product={viewing}
+        suppliers={suppliers.data}
         isAdmin={isAdmin}
         onClose={() => setViewing(null)}
         onEdit={(p) => {
@@ -201,6 +246,7 @@ export default function ProductsPage() {
         <ProductForm
           product={editing}
           categories={categories}
+          suppliers={suppliers.data}
           onClose={() => setEditing(null)}
           onSaved={(message) => {
             notify(message);
@@ -235,6 +281,16 @@ export default function ProductsPage() {
   );
 }
 
+function SupplierCell({ info }) {
+  if (!info) return <span className="mute">Sin proveedor</span>;
+  return (
+    <span className={info.active ? '' : 'mute'}>
+      {info.name}
+      {!info.active && ' (inactivo)'}
+    </span>
+  );
+}
+
 export function Pager({ page, pages, total, onPage, noun }) {
   if (pages <= 1) return <p className="pager-total mute">{formatNumber(total)} {noun}</p>;
   return (
@@ -255,7 +311,7 @@ export function Pager({ page, pages, total, onPage, noun }) {
 }
 
 // Detalle: especificaciones (GET /products/{id}) + saldo en las dos bodegas (GET /stock/{id}).
-function ProductDetail({ product, isAdmin, onClose, onEdit, onRetire, onReactivated }) {
+function ProductDetail({ product, suppliers, isAdmin, onClose, onEdit, onRetire, onReactivated }) {
   const notify = useToast();
   const detail = useApi(() => (product ? api.get(`/products/${product.id}`) : Promise.resolve(null)), [product?.id]);
   const stock = useApi(() => (product ? api.get(`/stock/${product.id}`) : Promise.resolve(null)), [product?.id]);
@@ -317,6 +373,12 @@ function ProductDetail({ product, isAdmin, onClose, onEdit, onRetire, onReactiva
               <dd>{p.categoryName || '—'}</dd>
             </div>
             <div>
+              <dt className="caps">Proveedor</dt>
+              <dd>
+                <SupplierCell info={supplierInfo(suppliers, p.supplierId)} />
+              </dd>
+            </div>
+            <div>
               <dt className="caps">Precio base</dt>
               <dd className="carbon">{formatCOP(p.basePrice)}</dd>
             </div>
@@ -372,9 +434,9 @@ function ProductDetail({ product, isAdmin, onClose, onEdit, onRetire, onReactiva
   );
 }
 
-const EMPTY_FORM = { sku: '', barcode: '', name: '', description: '', categoryId: '', basePrice: '', unit: 'UND', specs: [] };
+const EMPTY_FORM = { sku: '', barcode: '', name: '', description: '', categoryId: '', supplierId: '', basePrice: '', unit: 'UND', specs: [] };
 
-function ProductForm({ product, categories, onClose, onSaved }) {
+function ProductForm({ product, categories, suppliers, onClose, onSaved }) {
   const isNew = product === 'new';
   const [form, setForm] = useState(EMPTY_FORM);
   const [loadedFor, setLoadedFor] = useState(null);
@@ -400,6 +462,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         name: p.name,
         description: p.description || '',
         categoryId: String(p.categoryId),
+        supplierId: p.supplierId || '',
         basePrice: String(p.basePrice),
         unit: p.unit,
         specs: p.specs || [],
@@ -447,6 +510,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
       name: form.name.trim(),
       description: form.description.trim() || undefined,
       categoryId: Number(form.categoryId),
+      supplierId: form.supplierId || null, // null = sin proveedor
       basePrice: Number(form.basePrice),
       unit: form.unit,
       specs: specs.map((s) => ({ key: s.key.trim(), value: s.value.trim() })),
@@ -510,6 +574,25 @@ function ProductForm({ product, categories, onClose, onSaved }) {
             Descripción <span className="mute">(opcional)</span>
           </label>
           <textarea id="pf-desc" className="input textarea" rows={2} value={form.description} onChange={set('description')} maxLength={500} />
+        </div>
+
+        <div className="field">
+          <label htmlFor="pf-sup" className="caps">
+            Proveedor principal <span className="mute">(opcional)</span>
+          </label>
+          <select id="pf-sup" className="input" value={form.supplierId} onChange={set('supplierId')}>
+            <option value="">Sin proveedor</option>
+            {/* Solo proveedores activos; si el actual está dado de baja se muestra para no perderlo. */}
+            {suppliers
+              ?.filter((s) => s.active || s.id === form.supplierId)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.businessName}
+                  {s.active ? '' : ' (inactivo)'}
+                </option>
+              ))}
+          </select>
+          <p className="hint">A quién se le compra normalmente. Ayuda a filtrar el catálogo y a armar órdenes de compra.</p>
         </div>
 
         <div className="form-grid form-grid-3">

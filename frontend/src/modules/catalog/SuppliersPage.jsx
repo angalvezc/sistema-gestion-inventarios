@@ -10,7 +10,7 @@ import Dialog, { ConfirmDialog } from '../../components/Dialog.jsx';
 import PageHeader from '../../components/PageHeader.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { EmptyNote, ErrorNote, Skeleton } from '../../components/states.jsx';
-import { formatDate, formatNumber } from '../../lib/format.js';
+import { formatCOP, formatDate, formatNumber } from '../../lib/format.js';
 import { apiProblems, EMAIL_RE, nitProblem, PHONE_RE } from '../../lib/validation.js';
 import { Pager } from './ProductsPage.jsx';
 import './catalog.css';
@@ -184,7 +184,7 @@ export default function SuppliersPage() {
       <ConfirmDialog
         open={Boolean(retiring)}
         title="Dar de baja el proveedor"
-        message={retiring && `${retiring.businessName} (NIT ${retiring.nit}) no podrá recibir órdenes de compra nuevas. Sus órdenes anteriores se conservan, y se puede reactivar.`}
+        message={retiring && `${retiring.businessName} (NIT ${retiring.nit}) no podrá recibir órdenes de compra nuevas ni asignarse a más productos. Sus órdenes anteriores y los productos que ya lo tienen como proveedor se conservan, y se puede reactivar.`}
         confirmLabel="Dar de baja"
         busy={busy}
         onConfirm={retire}
@@ -214,6 +214,11 @@ function SupplierDetail({ supplier, isAdmin, onClose, onEdit, onRetire, onReacti
   const notify = useToast();
   const detail = useApi(() => (supplier ? api.get(`/suppliers/${supplier.id}`) : Promise.resolve(null)), [supplier?.id]);
   const s = detail.data || supplier;
+  // Entrega 4: productos cuyo proveedor principal es este (filtro supplierId de ms-products).
+  const products = useApi(
+    () => (supplier ? api.get('/products', { supplierId: supplier.id, active: 'all', size: 100 }) : Promise.resolve(null)),
+    [supplier?.id],
+  );
 
   async function reactivate() {
     try {
@@ -296,6 +301,31 @@ function SupplierDetail({ supplier, isAdmin, onClose, onEdit, onRetire, onReacti
                 </ul>
               ) : (
                 <p className="mute">Sin contactos registrados.</p>
+              ))}
+          </section>
+          <section>
+            <h3 className="caps detail-sub">
+              Productos que suministra{products.data ? ` · ${formatNumber(products.data.totalElements)}` : ''}
+            </h3>
+            {products.loading && <Skeleton lines={2} />}
+            {products.error && <ErrorNote error={products.error} onRetry={products.reload} />}
+            {products.data &&
+              (products.data.content.length ? (
+                <ul className="contact-list">
+                  {products.data.content.map((p) => (
+                    <li key={p.id} className={p.active ? '' : 'is-inactive'}>
+                      <span className="cell-title">
+                        {p.name}
+                        {!p.active && <span className="mute"> (dado de baja)</span>}
+                      </span>
+                      <span className="mute">
+                        {p.sku} · {p.categoryName} · {formatCOP(p.basePrice)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mute">Ningún producto lo tiene como proveedor principal. Se asigna al crear o editar un producto.</p>
               ))}
           </section>
           {detail.data?.createdAt && <p className="hint">Registrado el {formatDate(detail.data.createdAt)}.</p>}

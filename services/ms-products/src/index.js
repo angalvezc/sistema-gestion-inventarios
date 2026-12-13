@@ -8,6 +8,7 @@ const { createPool, waitForDatabase } = require('./infrastructure/db/pool');
 const { runMigrations } = require('./infrastructure/db/migrate');
 const { PgCatalogRepository } = require('./infrastructure/db/PgCatalogRepository');
 const { CatalogService } = require('./application/CatalogService');
+const { SupplierClient } = require('./infrastructure/clients/SupplierClient');
 const { createApp } = require('./infrastructure/http/app');
 
 function loadOpenapi(filePath) {
@@ -26,7 +27,10 @@ async function main() {
   await waitForDatabase(pool);
   await runMigrations(pool, path.join(__dirname, '..', 'migrations'));
 
-  const catalogService = new CatalogService({ catalogRepository: new PgCatalogRepository(pool) });
+  const catalogService = new CatalogService({
+    catalogRepository: new PgCatalogRepository(pool),
+    supplierClient: new SupplierClient({ baseUrl: config.suppliersUrl }),
+  });
 
   const app = createApp({
     catalogService,

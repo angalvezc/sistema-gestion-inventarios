@@ -5,18 +5,22 @@ const { normalizeSku, assertUuid, validateProduct, validateCategory } = require(
 const { parsePagination } = require('./pagination');
 
 class CatalogService {
-  constructor({ catalogRepository }) {
+  // supplierClient: puerto hacia ms-suppliers (REST) para validar el proveedor.
+  constructor({ catalogRepository, supplierClient }) {
     this.repo = catalogRepository;
+    this.suppliers = supplierClient;
   }
 
   // ---------------- Productos ----------------
 
-  // Filtros de la Entrega 2 (§2.1): sku, categoryId, q. Por defecto solo activos.
+  // Filtros de la Entrega 2 (§2.1): sku, categoryId, q, y supplierId (Entrega 4).
+  // Por defecto solo activos.
   async listProducts(query = {}) {
     const { page, size } = parsePagination(query);
     const filters = {
       sku: query.sku ? normalizeSku(query.sku) : undefined,
       categoryId: this.#optionalId(query.categoryId),
+      supplierId: query.supplierId ? (assertUuid(query.supplierId, 'supplierId'), String(query.supplierId).toLowerCase()) : undefined,
       q: query.q ? String(query.q).trim().slice(0, 100) : undefined,
       active: query.active === 'false' ? false : query.active === 'all' ? undefined : true,
     };
@@ -35,16 +39,22 @@ class CatalogService {
   async createProduct(input) {
     const data = validateProduct(input);
     await this.#assertCategoryExists(data.categoryId);
-    return this.repo.createProduct(data);
+    if (data.supplierId) await this.#assertActiveSupplier(data.supplierId);
+    return this.repo.createProduct({ ...data, supplierId: data.supplierId ?? null });
   }
 
   // Reemplazo completo (PUT), incluidas las especificaciones.
   async updateProduct(id, input) {
     assertUuid(id);
     const data = validateProduct(input);
-    await this.getProduct(id);
+    const current = await this.getProduct(id);
     await this.#assertCategoryExists(data.categoryId);
-    return this.repo.updateProduct(id, data);
+    // supplierId omitido conserva el proveedor actual (clientes que no lo conocen no lo
+    // borran). Solo se valida si cambia: un producto cuyo proveedor se dio de baja se
+    // puede seguir editando (precio, specs) sin obligar a cambiarle el proveedor.
+    const supplierId = data.supplierId === undefined ? current.supplierId : data.supplierId;
+    if (supplierId && supplierId !== current.supplierId) await this.#assertActiveSupplier(supplierId);
+    return this.repo.updateProduct(id, { ...data, supplierId });
   }
 
   // DELETE = baja lógica: el producto sigue existiendo para la trazabilidad.
@@ -113,6 +123,16 @@ class CatalogService {
     const id = Number(value);
     if (!Number.isInteger(id) || id <= 0) throw new ValidationError('El id de la categoría debe ser un entero positivo');
     return id;
+  }
+
+  // RNF02: el proveedor está en otra base de datos; se consulta a ms-suppliers por REST.
+  // Si no responde, 503 (RNF09): crear o editar sin cambiar proveedor sigue funcionando.
+  async #assertActiveSupplier(supplierId) {
+    const supplier = await this.suppliers.getSupplier(supplierId);
+    if (!supplier) throw new ValidationError('Datos del producto inválidos', ['supplierId: el proveedor no existe']);
+    if (!supplier.active) {
+      throw new ValidationError('Datos del producto inválidos', [`supplierId: el proveedor ${supplier.businessName} está dado de baja`]);
+    }
   }
 
   async #assertCategoryExists(categoryId) {

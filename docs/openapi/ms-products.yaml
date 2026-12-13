@@ -28,6 +28,12 @@ paths:
           in: query
           schema:
             type: integer
+        - name: supplierId
+          in: query
+          description: Solo los productos cuyo proveedor principal es este (UUID de ms-suppliers)
+          schema:
+            type: string
+            format: uuid
         - name: q
           in: query
           description: Texto a buscar en nombre, SKU o código de barras
@@ -295,6 +301,11 @@ components:
         unit:
           type: string
           enum: [UND, CAJA]
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Proveedor principal (UUID de ms-suppliers); null si no tiene
         active:
           type: boolean
         specs:
@@ -346,6 +357,14 @@ components:
         unit:
           type: string
           enum: [UND, CAJA]
+        supplierId:
+          type: string
+          format: uuid
+          nullable: true
+          description: >-
+            Proveedor principal. Debe existir y estar activo en ms-suppliers (400 si no,
+            503 si ms-suppliers no responde). En PUT, omitirlo conserva el proveedor actual
+            y null lo quita.
         active:
           type: boolean
           description: Solo en PUT, para reactivar un producto dado de baja

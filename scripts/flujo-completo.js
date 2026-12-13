@@ -82,7 +82,7 @@ async function main() {
   const auditor = await login({ email: `auditor.${run}@logitech.com`, password });
   check('el operario y el auditor inician sesión', Boolean(operator && auditor));
 
-  section('2. Catálogo y proveedor (RF02, RF08)');
+  section('2. Catálogo, proveedor y proveedor principal del producto (RF02, RF08)');
   const categories = await call('GET', '/categories', { token: admin });
   const computers = (categories.body || []).find((c) => c.name === 'Computadores');
   const sku = `E2E-${run}`;
@@ -97,6 +97,23 @@ async function main() {
     paymentTerms: 'Crédito 30 días', leadTimeDays: 3,
   } });
   check(`ADMIN crea el proveedor con NIT ${nitWithCheckDigit(`9${run}`)}`, supplier.status === 201, supplier.body);
+
+  // Entrega 4: proveedor principal del producto (ms-products valida contra ms-suppliers).
+  const productBody = {
+    sku, barcode: product.body.barcode, name: product.body.name, categoryId: computers.id,
+    basePrice: 1500000, unit: 'UND', specs: [{ key: 'RAM', value: '16 GB' }],
+  };
+  const linked = await call('PUT', `/products/${productId}`, { token: admin, body: { ...productBody, supplierId: supplier.body.id } });
+  check('ADMIN asigna el proveedor principal al producto', linked.status === 200 && linked.body.supplierId === supplier.body.id, linked.body);
+  const bySupplier = await call('GET', `/products?supplierId=${supplier.body.id}`, { token: operator });
+  check('el OPERARIO filtra el catálogo por proveedor y solo ve ese producto',
+    bySupplier.status === 200 && bySupplier.body.totalElements === 1 && bySupplier.body.content[0].id === productId, bySupplier.body);
+  const kept = await call('PUT', `/products/${productId}`, { token: admin, body: { ...productBody, basePrice: 1550000 } });
+  check('editar sin enviar supplierId conserva el proveedor', kept.status === 200 && kept.body.supplierId === supplier.body.id, kept.body);
+  const ghost = await call('PUT', `/products/${productId}`, { token: admin, body: { ...productBody, supplierId: '00000000-0000-4000-8000-000000000000' } });
+  check('un proveedor inexistente es rechazado (400)', ghost.status === 400, ghost.body);
+  const opEdit = await call('PUT', `/products/${productId}`, { token: operator, body: { ...productBody, supplierId: null } });
+  check('el OPERARIO no puede cambiar el proveedor de un producto (403)', opEdit.status === 403, opEdit.body);
 
   section('3. Orden de compra (RF09)');
   const order = await call('POST', '/purchases/orders', { token: admin, body: {

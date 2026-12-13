@@ -29,4 +29,11 @@ class ConflictError extends DomainError {
   }
 }
 
-module.exports = { DomainError, ValidationError, NotFoundError, ConflictError };
+// RNF09: ms-suppliers no respondió al validar el proveedor del producto.
+class ServiceUnavailableError extends DomainError {
+  constructor(message) {
+    super(503, 'SERVICE_UNAVAILABLE', message);
+  }
+}
+
+module.exports = { DomainError, ValidationError, NotFoundError, ConflictError, ServiceUnavailableError };

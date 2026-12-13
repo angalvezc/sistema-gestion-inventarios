@@ -54,6 +54,14 @@ function validateProduct(input = {}) {
   }
   if (!UNITS.includes(input.unit)) details.push(`unit: debe ser uno de ${UNITS.join(', ')}`);
   if (input.active !== undefined && typeof input.active !== 'boolean') details.push('active: debe ser booleano');
+  // Proveedor principal (Entrega 4). Tres casos: omitido = no se toca (en un PUT se
+  // conserva el actual), null o "" = sin proveedor, UUID = ese proveedor.
+  let supplierId;
+  if (input.supplierId === null || input.supplierId === '') supplierId = null;
+  else if (input.supplierId !== undefined) {
+    if (typeof input.supplierId === 'string' && UUID_RE.test(input.supplierId)) supplierId = input.supplierId.toLowerCase();
+    else details.push('supplierId: debe ser el UUID de un proveedor o null');
+  }
   const specs = validateSpecs(input.specs, details);
 
   if (details.length > 0) throw new ValidationError('Datos del producto inválidos', details);
@@ -67,6 +75,7 @@ function validateProduct(input = {}) {
     basePrice: Math.round(input.basePrice * 100) / 100, // 2 decimales, como NUMERIC(12, 2)
     unit: input.unit,
     active: input.active,
+    supplierId,
     specs,
   };
 }

@@ -397,6 +397,13 @@ function OrderForm({ open, suppliers, warehouses, onClose, onCreated }) {
     setItems((list) => [...list, { product: p, quantity: '1', unitCost: String(p.basePrice ?? '') }]);
   }
   const setItem = (i, k, v) => setItems((list) => list.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
+  // Entrega 4: productos cuyo proveedor principal es el elegido, para agregarlos con un
+  // clic. Es una sugerencia: la orden puede llevar productos de cualquier proveedor.
+  const suggested = useApi(
+    () => (supplierId ? api.get('/products', { supplierId, size: 100 }) : Promise.resolve(null)),
+    [supplierId],
+  );
+  const pending = (suggested.data?.content || []).filter((p) => !items.some((it) => it.product.id === p.id));
   const total = items.reduce((sum, it) => sum + (Number(it.quantity) || 0) * (Number(it.unitCost) || 0), 0);
 
   async function save(e) {
@@ -479,6 +486,24 @@ function OrderForm({ open, suppliers, warehouses, onClose, onCreated }) {
           </div>
         </div>
 
+        {supplierId && suggested.data && (
+          <div className="supplier-suggest">
+            <span className="caps mute">Productos de este proveedor</span>
+            {suggested.data.content.length === 0 ? (
+              <p className="hint">Ningún producto lo tiene como proveedor principal; búscalos abajo.</p>
+            ) : pending.length === 0 ? (
+              <p className="hint">Ya agregaste todos sus productos.</p>
+            ) : (
+              <div className="supplier-suggest-list">
+                {pending.map((p) => (
+                  <button key={p.id} type="button" className="btn btn-ghost btn-sm" onClick={() => addProduct(p)}>
+                    <Icon name="plus" size={14} /> {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <ProductPicker label="Agregar producto" value={null} onChange={addProduct} />
 
         {items.length > 0 && (

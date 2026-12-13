@@ -3,7 +3,7 @@ const { ConflictError } = require('../../domain/errors');
 
 const PRODUCT_SELECT = `
   SELECT p.id, p.sku, p.barcode, p.name, p.description, p.category_id, c.name AS category_name,
-         p.base_price, p.unit, p.active, p.created_at, p.updated_at
+         p.base_price, p.unit, p.supplier_id, p.active, p.created_at, p.updated_at
   FROM product p
   JOIN category c ON c.id = p.category_id`;
 
@@ -18,6 +18,7 @@ function toProduct(row, specs) {
     categoryName: row.category_name,
     basePrice: Number(row.base_price), // pg devuelve NUMERIC como texto
     unit: row.unit,
+    supplierId: row.supplier_id, // proveedor principal (UUID de ms-suppliers) o null
     active: row.active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -44,7 +45,7 @@ class PgCatalogRepository {
     this.pool = pool;
   }
 
-  async findProductPage({ sku, categoryId, q, active, limit, offset }) {
+  async findProductPage({ sku, categoryId, supplierId, q, active, limit, offset }) {
     const conditions = [];
     const params = [];
     const add = (sql, value) => {
@@ -58,6 +59,7 @@ class PgCatalogRepository {
       const n = params.length;
       conditions.push(`(p.category_id = $${n} OR p.category_id IN (SELECT id FROM category WHERE parent_id = $${n}))`);
     }
+    if (supplierId) add('p.supplier_id = ?', supplierId);
     if (active !== undefined) add('p.active = ?', active);
     if (q) {
       params.push(likePattern(q));
@@ -90,10 +92,10 @@ class PgCatalogRepository {
   async createProduct(p) {
     const id = await this.#inTransaction(async (client) => {
       const { rows } = await client.query(
-        `INSERT INTO product (sku, barcode, name, description, category_id, base_price, unit, active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, TRUE))
+        `INSERT INTO product (sku, barcode, name, description, category_id, base_price, unit, active, supplier_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, TRUE), $9)
          RETURNING id`,
-        [p.sku, p.barcode, p.name, p.description, p.categoryId, p.basePrice, p.unit, p.active],
+        [p.sku, p.barcode, p.name, p.description, p.categoryId, p.basePrice, p.unit, p.active, p.supplierId],
       );
       await this.#insertSpecs(client, rows[0].id, p.specs);
       return rows[0].id;
@@ -106,9 +108,10 @@ class PgCatalogRepository {
       await client.query(
         `UPDATE product
             SET sku = $2, barcode = $3, name = $4, description = $5, category_id = $6,
-                base_price = $7, unit = $8, active = COALESCE($9, active), updated_at = now()
+                base_price = $7, unit = $8, active = COALESCE($9, active), supplier_id = $10,
+                updated_at = now()
           WHERE id = $1`,
-        [id, p.sku, p.barcode, p.name, p.description, p.categoryId, p.basePrice, p.unit, p.active],
+        [id, p.sku, p.barcode, p.name, p.description, p.categoryId, p.basePrice, p.unit, p.active, p.supplierId],
       );
       // Las especificaciones se reemplazan completas.
       await client.query('DELETE FROM product_spec WHERE product_id = $1', [id]);

@@ -123,6 +123,7 @@ services:
       DB_NAME: db_products
       DB_USER: ${DB_PRODUCTS_USER}
       DB_PASSWORD: ${DB_PRODUCTS_PASSWORD}
+      SUPPLIERS_URL: http://ms-suppliers:8084            # valida el proveedor del producto
     depends_on:
       db-products:
         condition: service_healthy

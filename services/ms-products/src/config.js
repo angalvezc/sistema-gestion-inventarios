@@ -19,6 +19,8 @@ function loadConfig() {
       user: required('DB_USER'),
       password: required('DB_PASSWORD'),
     },
+    // ms-suppliers por la red interna: valida el proveedor principal del producto.
+    suppliersUrl: process.env.SUPPLIERS_URL || 'http://ms-suppliers:8084',
     openapiPath:
       process.env.OPENAPI_PATH ||
       path.join(__dirname, '..', '..', '..', 'docs', 'openapi', 'ms-products.yaml'),

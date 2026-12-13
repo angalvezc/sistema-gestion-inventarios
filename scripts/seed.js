@@ -243,7 +243,7 @@ async function seedUsers() {
   return { tokens, usersByKey };
 }
 
-async function seedCatalog(adminToken) {
+async function seedCatalog(adminToken, suppliersByKey) {
   section(2, 'Categorías y catálogo tecnológico (RF02)');
 
   const catRes = await call('GET', '/categories', { token: adminToken });
@@ -271,8 +271,18 @@ async function seedCatalog(adminToken) {
     const category = catByName.get(p.category.toLowerCase());
     if (!category) throw new Error(`No se encontró la categoría "${p.category}" para ${p.sku}`);
 
-    if (productsBySku.has(p.sku.toUpperCase())) {
-      logSkipped(`${p.sku} · ${p.name}`);
+    const supplier = p.supplier ? suppliersByKey[p.supplier] : null;
+    if (p.supplier && !supplier) throw new Error(`Proveedor "${p.supplier}" no encontrado para ${p.sku}`);
+
+    const existingProduct = productsBySku.get(p.sku.toUpperCase());
+    if (existingProduct) {
+      // Bases sembradas antes de la Entrega 4: el producto existe pero sin proveedor.
+      if (supplier && !existingProduct.supplierId) {
+        await assignSupplier(adminToken, existingProduct, supplier);
+        logAction(`${p.sku} · proveedor principal: ${supplier.businessName}`);
+      } else {
+        logSkipped(`${p.sku} · ${p.name}`);
+      }
       continue;
     }
 
@@ -288,6 +298,7 @@ async function seedCatalog(adminToken) {
         basePrice: p.basePrice,
         unit: p.unit,
         specs: p.specs,
+        supplierId: supplier ? supplier.id : undefined,
       },
     });
     const created = must(res, 201, `crear producto ${p.sku}`);
@@ -331,6 +342,33 @@ async function seedSuppliers(adminToken) {
   }
 
   return suppliersByKey;
+}
+
+// Asigna el proveedor principal a un producto ya existente. ms-products solo acepta
+// proveedores activos: si es uno de los que el seed da de baja (paso 9), se reactiva
+// un momento y el paso 9 lo vuelve a dar de baja, igual que con las órdenes históricas.
+async function assignSupplier(adminToken, product, supplier) {
+  await ensureActiveForHistoricalOrder(adminToken, supplier, [], new Map());
+  const detail = must(await call('GET', `/products/${product.id}`, { token: adminToken }), 200, `leer producto ${product.sku}`);
+  must(
+    await call('PUT', `/products/${product.id}`, {
+      token: adminToken,
+      body: {
+        sku: detail.sku,
+        barcode: detail.barcode,
+        name: detail.name,
+        description: detail.description || undefined,
+        categoryId: detail.categoryId,
+        basePrice: detail.basePrice,
+        unit: detail.unit,
+        specs: detail.specs || [],
+        supplierId: supplier.id,
+      },
+    }),
+    200,
+    `asignar proveedor a ${product.sku}`,
+  );
+  product.supplierId = supplier.id;
 }
 
 function orderSignature(supplierId, destinationWarehouseId, items) {
@@ -831,8 +869,9 @@ async function main() {
 
   await checkGatewayReachable();
   const { tokens, usersByKey } = await seedUsers();
-  const { productsBySku } = await seedCatalog(tokens.admin);
+  // Proveedores antes que el catálogo: cada producto se crea con su proveedor principal.
   const suppliersByKey = await seedSuppliers(tokens.admin);
+  const { productsBySku } = await seedCatalog(tokens.admin, suppliersByKey);
   await seedPurchaseOrders(tokens, suppliersByKey, productsBySku);
   await seedInitialEntriesAndThresholds(tokens, productsBySku);
   await seedTransfers(tokens, productsBySku);

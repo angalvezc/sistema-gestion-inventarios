@@ -232,3 +232,15 @@
   display: grid;
   gap: 2px;
 }
+
+/* Entrega 4: sugerencia de productos del proveedor elegido en la orden */
+.supplier-suggest {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+.supplier-suggest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
